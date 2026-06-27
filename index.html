@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<!--
+  PARCEL -- Property Intelligence CRM
+  Single-file build: CSS, then HTML, then JS, in that order, clearly marked below.
+    SECTION 1 -- CSS   (styling, near the top of the head section)
+    SECTION 2 -- HTML  (the visible page structure, inside the body)
+    SECTION 3 -- JS    (app logic, at the end of the body)
+  Pairs with schema.sql, which you run once in the Supabase SQL editor.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Parcel — Property Intelligence</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+/* =====================================================================================
+   SECTION 1 OF 3 -- CSS  (design tokens, layout, components)
+   Everything from here down to the closing style tag is pure styling.
+   ===================================================================================== */
+
+/* =====================================================================
+   DESIGN TOKENS
+   ===================================================================== */
+:root{
+  --bg:#0E141B;
+  --surface:#161D27;
+  --surface-raised:#1C2530;
+  --surface-hover:#202A37;
+  --border:#283241;
+  --border-strong:#394553;
+  --text-primary:#EEF1F4;
+  --text-secondary:#8E99A8;
+  --text-tertiary:#5E6979;
+  --accent:#C8A24B;
+  --accent-dim:#8A7236;
+  --accent-soft:rgba(200,162,75,0.12);
+  --positive:#4FAE82;
+  --positive-soft:rgba(79,174,130,0.14);
+  --negative:#E2654B;
+  --negative-soft:rgba(226,101,75,0.14);
+  --info:#5B8DBE;
+  --info-soft:rgba(91,141,190,0.14);
+  --font-display:'Fraunces', serif;
+  --font-body:'Inter', -apple-system, sans-serif;
+  --font-mono:'IBM Plex Mono', monospace;
+  --radius-sm:6px;
+  --radius-md:10px;
+  --sidebar-w:248px;
+  --shadow-card: 0 1px 0 rgba(255,255,255,0.02) inset, 0 8px 24px -12px rgba(0,0,0,0.5);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text-primary);
+  font-family:var(--font-body);
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--accent-soft);}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+*:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:8px;}
+
+/* numbers always in mono, financial/data tables feel */
+.num{font-family:var(--font-mono);}
+
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:600;margin:0;color:var(--text-primary);}
+
+/* =====================================================================
+   AUTH SCREEN
+   ===================================================================== */
+#auth-screen{
+  position:fixed;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(200,162,75,0.07), transparent 40%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 48px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 48px),
+    var(--bg);
+  z-index:1000;
+}
+.auth-card{
+  width:380px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-md);
+  padding:40px 36px 32px;
+  box-shadow:var(--shadow-card);
+}
+.brand-mark{display:flex;align-items:center;gap:10px;margin-bottom:28px;}
+.brand-mark svg{flex:none;}
+.brand-mark .name{font-family:var(--font-display);font-size:21px;font-weight:600;letter-spacing:0.5px;}
+.brand-mark .tag{display:block;font-family:var(--font-body);font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-tertiary);margin-top:1px;}
+.auth-title{font-size:22px;margin-bottom:4px;}
+.auth-sub{color:var(--text-secondary);font-size:13px;margin-bottom:24px;}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:12px;color:var(--text-secondary);margin-bottom:6px;letter-spacing:0.2px;}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--surface-raised);border:1px solid var(--border);
+  color:var(--text-primary);padding:10px 12px;border-radius:var(--radius-sm);font-size:13.5px;
+  transition:border-color .15s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);}
+.field textarea{resize:vertical;min-height:64px;}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:var(--radius-sm);border:1px solid transparent;
+  padding:10px 16px;font-size:13.5px;font-weight:600;letter-spacing:0.1px;
+  transition:filter .12s, background .12s, border-color .12s;
+}
+.btn-primary{background:var(--accent);color:#1A1305;}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-block{width:100%;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-primary);}
+.btn-ghost:hover{background:var(--surface-hover);border-color:var(--border-strong);}
+.btn-danger-ghost{background:transparent;border:1px solid var(--negative);color:var(--negative);}
+.btn-danger-ghost:hover{background:var(--negative-soft);}
+.btn-sm{padding:6px 10px;font-size:12px;}
+.auth-error{
+  background:var(--negative-soft);border:1px solid var(--negative);color:#F4C3B6;
+  padding:9px 12px;border-radius:var(--radius-sm);font-size:12.5px;margin-bottom:16px;display:none;
+}
+.auth-switch{margin-top:18px;text-align:center;font-size:12.5px;color:var(--text-secondary);}
+.auth-switch a{color:var(--accent);font-weight:600;cursor:pointer;}
+.auth-note{margin-top:18px;font-size:11.5px;color:var(--text-tertiary);line-height:1.5;border-top:1px solid var(--border);padding-top:14px;}
+
+/* =====================================================================
+   APP SHELL
+   ===================================================================== */
+#app-shell{display:none;min-height:100vh;}
+.shell-grid{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh;}
+
+#sidebar{
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 40px);
+}
+.sidebar-brand{padding:22px 22px 18px;border-bottom:1px solid var(--border);}
+#nav-list{flex:1;overflow-y:auto;padding:14px 12px;}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:var(--radius-sm);
+  color:var(--text-secondary);font-size:13.5px;font-weight:500;margin-bottom:2px;
+  border:1px solid transparent;
+}
+.nav-item svg{flex:none;opacity:0.85;}
+.nav-item:hover{background:var(--surface-hover);color:var(--text-primary);}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);border-color:rgba(200,162,75,0.25);}
+.nav-item.active svg{opacity:1;}
+.nav-group-label{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-tertiary);padding:14px 12px 6px;}
+.sidebar-foot{border-top:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:10px;}
+.avatar-dot{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:13px;flex:none;}
+.foot-meta{flex:1;min-width:0;}
+.foot-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.foot-role{font-size:11px;color:var(--text-tertiary);text-transform:capitalize;}
+.icon-btn{background:transparent;border:none;color:var(--text-tertiary);padding:6px;border-radius:var(--radius-sm);flex:none;display:flex;}
+.icon-btn:hover{color:var(--text-primary);background:var(--surface-hover);}
+
+#main{min-width:0;}
+#topbar{
+  position:sticky;top:0;z-index:20;
+  background:rgba(14,20,27,0.85);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);
+  padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+#page-title{font-size:21px;}
+#page-sub{color:var(--text-secondary);font-size:12.5px;margin-top:2px;}
+.topbar-actions{display:flex;gap:10px;align-items:center;}
+#view-container{padding:28px 32px 60px;}
+.view{display:none;}
+.view.active{display:block;animation:viewFadeIn .25s ease;}
+@keyframes viewFadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+.section-head{
+  display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap;
+}
+.section-head h3{font-size:15px;position:relative;padding-bottom:9px;}
+.section-head h3::after{content:'';position:absolute;left:0;bottom:0;width:34px;height:2px;background:var(--accent);}
+.filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.filter-row select,.filter-row input{
+  background:var(--surface-raised);border:1px solid var(--border);color:var(--text-primary);
+  padding:7px 10px;border-radius:var(--radius-sm);font-size:12.5px;
+}
+
+/* KPI cards with blueprint corner ticks */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:28px;}
+.kpi-card{
+  position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);
+  padding:18px 18px 16px;box-shadow:var(--shadow-card);
+}
+.kpi-card::before,.kpi-card::after{content:'';position:absolute;width:10px;height:10px;border-color:var(--border-strong);}
+.kpi-card::before{top:-1px;left:-1px;border-top:2px solid;border-left:2px solid;border-radius:3px 0 0 0;}
+.kpi-card::after{bottom:-1px;right:-1px;border-bottom:2px solid;border-right:2px solid;border-radius:0 0 3px 0;}
+.kpi-label{font-size:11.5px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.kpi-value{font-family:var(--font-display);font-size:25px;font-weight:600;margin-bottom:6px;}
+.kpi-delta{font-size:11.5px;font-family:var(--font-mono);display:inline-flex;align-items:center;gap:4px;}
+.kpi-delta.up{color:var(--positive);}
+.kpi-delta.down{color:var(--negative);}
+.kpi-delta.flat{color:var(--text-tertiary);}
+
+.panel-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-bottom:24px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;box-shadow:var(--shadow-card);}
+.panel-title{font-size:13px;font-weight:600;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;color:var(--text-primary);}
+.panel-title .muted{font-size:11px;color:var(--text-tertiary);font-weight:400;}
+.chart-wrap{position:relative;height:230px;}
+.chart-wrap.tall{height:300px;}
+
+/* Tables */
+.table-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-md);}
+table.data-table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px;}
+table.data-table thead th{
+  text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-tertiary);
+  padding:11px 14px;border-bottom:1px solid var(--border);background:var(--surface-raised);white-space:nowrap;
+}
+table.data-table tbody td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text-primary);vertical-align:middle;}
+table.data-table tbody tr:last-child td{border-bottom:none;}
+table.data-table tbody tr:hover{background:var(--surface-hover);}
+table.data-table td.num,table.data-table th.num{font-family:var(--font-mono);}
+.row-actions{display:flex;gap:6px;justify-content:flex-end;}
+.empty-row td{text-align:center;color:var(--text-tertiary);padding:34px;font-style:italic;}
+
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;
+  text-transform:capitalize;white-space:nowrap;
+}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;}
+.badge.b-gold{background:var(--accent-soft);color:var(--accent);}
+.badge.b-pos{background:var(--positive-soft);color:var(--positive);}
+.badge.b-neg{background:var(--negative-soft);color:var(--negative);}
+.badge.b-info{background:var(--info-soft);color:var(--info);}
+.badge.b-muted{background:rgba(255,255,255,0.06);color:var(--text-secondary);}
+
+/* Card grid (properties) */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:16px;}
+.prop-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-card);display:flex;flex-direction:column;}
+.prop-img{height:140px;background:var(--surface-raised);background-size:cover;background-position:center;position:relative;display:flex;align-items:flex-end;}
+.prop-img .badge{position:absolute;top:10px;right:10px;}
+.prop-body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column;}
+.prop-title{font-family:var(--font-display);font-size:15.5px;font-weight:600;margin-bottom:3px;}
+.prop-loc{font-size:12px;color:var(--text-secondary);margin-bottom:10px;}
+.prop-price{font-family:var(--font-mono);font-size:16px;color:var(--accent);font-weight:600;margin-bottom:10px;}
+.prop-meta{display:flex;gap:12px;font-size:11.5px;color:var(--text-tertiary);margin-bottom:12px;flex-wrap:wrap;}
+.prop-actions{margin-top:auto;display:flex;gap:8px;}
+
+/* Kanban (leads) */
+.kanban{display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));gap:12px;overflow-x:auto;}
+.kanban-col{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;min-height:120px;}
+.kanban-col-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-secondary);padding:4px 6px 10px;}
+.kanban-card{background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 11px;margin-bottom:8px;cursor:pointer;transition:border-color .12s;}
+.kanban-card:hover{border-color:var(--border-strong);}
+.kanban-card .kc-name{font-size:12.5px;font-weight:600;margin-bottom:3px;}
+.kanban-card .kc-meta{font-size:11px;color:var(--text-tertiary);}
+.kanban-card .kc-val{font-family:var(--font-mono);font-size:12px;color:var(--accent);margin-top:5px;}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(7,10,14,0.7);backdrop-filter:blur(2px);
+  display:none;align-items:center;justify-content:center;z-index:500;padding:24px;
+}
+.modal-overlay.open{display:flex;}
+.modal-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);
+  width:100%;max-width:520px;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow-card);
+}
+.modal-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.modal-head h3{font-size:16px;}
+.modal-body{padding:20px 22px;}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-grid .full{grid-column:1 / -1;}
+
+.toast{
+  position:fixed;bottom:24px;right:24px;background:var(--surface-raised);border:1px solid var(--border-strong);
+  border-left:3px solid var(--accent);color:var(--text-primary);padding:13px 18px;border-radius:var(--radius-sm);
+  font-size:13px;box-shadow:var(--shadow-card);z-index:900;transform:translateY(12px);opacity:0;
+  transition:transform .2s, opacity .2s;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.err{border-left-color:var(--negative);}
+
+/* Reports */
+.report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;}
+.report-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-card);}
+.report-card .ricon{width:36px;height:36px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;}
+.report-card h4{font-size:15px;}
+.report-card p{font-size:12.5px;color:var(--text-secondary);margin:0;flex:1;}
+
+.loading-row{text-align:center;padding:40px;color:var(--text-tertiary);font-size:13px;}
+.hidden{display:none !important;}
+
+/* Global search */
+.global-search-wrap{position:relative;width:280px;}
+.gs-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-tertiary);pointer-events:none;}
+#global-search{
+  width:100%;background:var(--surface-raised);border:1px solid var(--border);color:var(--text-primary);
+  padding:8px 12px 8px 32px;border-radius:var(--radius-sm);font-size:12.5px;
+}
+#global-search:focus{border-color:var(--accent);}
+#global-search-results{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;max-height:360px;overflow-y:auto;
+  background:var(--surface-raised);border:1px solid var(--border-strong);border-radius:var(--radius-md);
+  box-shadow:var(--shadow-card);display:none;z-index:300;
+}
+#global-search-results.open{display:block;}
+.gs-group-label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-tertiary);padding:9px 12px 4px;}
+.gs-item{padding:8px 12px;cursor:pointer;font-size:12.5px;border-top:1px solid var(--border);}
+.gs-item:first-child{border-top:none;}
+.gs-item:hover{background:var(--surface-hover);}
+.gs-item .gs-sub{color:var(--text-tertiary);font-size:11px;margin-top:1px;}
+.gs-empty{padding:16px;text-align:center;color:var(--text-tertiary);font-size:12px;}
+
+/* Insights / recommendations */
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;}
+.insight-card{
+  background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--border-strong);
+  border-radius:var(--radius-md);padding:16px 18px;display:flex;gap:14px;box-shadow:var(--shadow-card);
+}
+.insight-card.insight-warning{border-left-color:var(--negative);}
+.insight-card.insight-opportunity{border-left-color:var(--positive);}
+.insight-card.insight-info{border-left-color:var(--info);}
+.insight-card.insight-success{border-left-color:var(--accent);}
+.insight-icon{width:36px;height:36px;border-radius:8px;background:var(--surface-raised);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;flex:none;}
+.insight-body h4{font-size:14px;margin:6px 0 4px;}
+.insight-body p{font-size:12.5px;color:var(--text-secondary);margin:0 0 10px;line-height:1.5;}
+
+@media (max-width:760px){
+  .global-search-wrap{display:none;}
+}
+
+@media (max-width:980px){
+  .panel-grid{grid-template-columns:1fr;}
+  .kanban{grid-template-columns:repeat(6,minmax(220px,1fr));}
+}
+@media (max-width:760px){
+  .shell-grid{grid-template-columns:1fr;}
+  #sidebar{position:fixed;left:0;top:0;width:var(--sidebar-w);transform:translateX(-100%);transition:transform .2s;z-index:200;box-shadow:20px 0 40px rgba(0,0,0,0.4);}
+  #sidebar.open{transform:translateX(0);}
+  #topbar{padding:14px 16px;}
+  #view-container{padding:18px 16px 48px;}
+  .form-grid{grid-template-columns:1fr;}
+  #menu-toggle{display:flex !important;}
+}
+
+/* =====================================================================================
+   END OF CSS SECTION
+   ===================================================================================== */
+</style>
+</head>
+<body>
+<!-- =====================================================================================
+     SECTION 2 OF 3 -- HTML  (page structure: auth screen, app shell, modal, view containers)
+     The actual content for each tab (Dashboard, Properties, Clients, etc.) is built
+     dynamically by the JavaScript in Section 3 -- the empty containers below just get filled in.
+     ===================================================================================== -->
+
+<!-- =====================================================================
+     AUTH SCREEN
+     ===================================================================== -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="brand-mark">
+      <svg width="30" height="30" viewBox="0 0 30 30" fill="none"><path d="M4 26V13L15 5L26 13V26H18V18H12V26H4Z" stroke="#C8A24B" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 13H26" stroke="#C8A24B" stroke-width="1" stroke-dasharray="1.6 2.4"/></svg>
+      <div><span class="name">PARCEL</span><span class="tag">Property Intelligence</span></div>
+    </div>
+
+    <div id="login-pane">
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-sub">Sign in to your workspace</div>
+      <div class="auth-error" id="login-error"></div>
+      <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="you@company.com" /></div>
+      <div class="field"><label>Password</label><input type="password" id="login-password" placeholder="••••••••" /></div>
+      <button class="btn btn-primary btn-block" id="login-btn">Sign in</button>
+      <div class="auth-switch">No account yet? <a id="show-signup">Create one</a></div>
+    </div>
+
+    <div id="signup-pane" class="hidden">
+      <div class="auth-title">Create your workspace account</div>
+      <div class="auth-sub">Starts as an Agent — promote to Admin in Supabase later</div>
+      <div class="auth-error" id="signup-error"></div>
+      <div class="field"><label>Full name</label><input type="text" id="signup-name" placeholder="Jordan Cruz" /></div>
+      <div class="field"><label>Email</label><input type="email" id="signup-email" placeholder="you@company.com" /></div>
+      <div class="field"><label>Password</label><input type="password" id="signup-password" placeholder="At least 6 characters" /></div>
+      <button class="btn btn-primary btn-block" id="signup-btn">Create account</button>
+      <div class="auth-switch">Already have one? <a id="show-login">Sign in</a></div>
+    </div>
+
+    <div class="auth-note">First time setup: after creating your account, open the Supabase SQL editor and run <code>update public.profiles set role='admin' where email='you@email.com';</code> to make yourself an admin.</div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     APP SHELL
+     ===================================================================== -->
+<div id="app-shell">
+<div class="shell-grid">
+
+  <aside id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">
+        <svg width="26" height="26" viewBox="0 0 30 30" fill="none"><path d="M4 26V13L15 5L26 13V26H18V18H12V26H4Z" stroke="#C8A24B" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <div><span class="name" style="font-size:17px;">PARCEL</span><span class="tag">Property Intelligence</span></div>
+      </div>
+    </div>
+    <nav id="nav-list"></nav>
+    <div class="sidebar-foot">
+      <div class="avatar-dot" id="user-avatar">?</div>
+      <div class="foot-meta">
+        <div class="foot-name" id="user-name">—</div>
+        <div class="foot-role" id="user-role">—</div>
+      </div>
+      <button class="icon-btn" id="signout-btn" title="Sign out">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div id="main">
+    <header id="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button class="icon-btn" id="menu-toggle" style="display:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <div id="page-title">Dashboard</div>
+          <div id="page-sub">Loading overview…</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="global-search-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="gs-icon"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+          <input type="text" id="global-search" placeholder="Search clients, properties, leads, deals…" autocomplete="off" />
+          <div id="global-search-results"></div>
+        </div>
+        <div id="topbar-actions"></div>
+      </div>
+    </header>
+
+    <main id="view-container">
+      <div class="loading-row" id="global-loading">Loading your workspace…</div>
+
+      <section class="view" id="view-dashboard"></section>
+      <section class="view" id="view-insights"></section>
+      <section class="view" id="view-properties"></section>
+      <section class="view" id="view-clients"></section>
+      <section class="view" id="view-leads"></section>
+      <section class="view" id="view-deals"></section>
+      <section class="view" id="view-investments"></section>
+      <section class="view" id="view-financial"></section>
+      <section class="view" id="view-cities"></section>
+      <section class="view" id="view-roi"></section>
+      <section class="view" id="view-agents"></section>
+      <section class="view" id="view-reports"></section>
+    </main>
+  </div>
+
+</div>
+</div>
+
+<!-- Generic modal -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal-title">Title</h3>
+      <button class="icon-btn" id="modal-close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="modal-cancel">Cancel</button>
+      <button class="btn btn-primary" id="modal-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================================
+   SECTION 3 OF 3 -- JAVASCRIPT  (Supabase data layer, views, charts, PDF reports)
+   Everything from here down to the closing script tag is app logic.
+   The numbered "1. CONFIG & STATE" ... "19. BOOT" comments below mark each sub-part.
+   ===================================================================================== */
+
+/* =====================================================================
+   1. CONFIG & STATE
+   ===================================================================== */
+const SUPABASE_URL = "https://ehkxytnqozuoalcmyldg.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVoa3h5dG5xb3p1b2FsY215bGRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1NTkyMTMsImV4cCI6MjA5ODEzNTIxM30.ekjTb7vNWxL2VnhOozXy4px_KvfHcAaKBb9IbDUnLtk";
+const CURRENCY_SYMBOL = "₱";
+
+let supabaseClient;
+let currentModal = null;
+
+const state = {
+  session:null, profile:null,
+  profiles:[], cities:[], clients:[], properties:[], leads:[], deals:[], investments:[], financial:[],
+  charts:{}, currentView:'dashboard'
+};
+
+const NAV = [
+  {group:'Overview', items:[
+    {key:'dashboard', label:'Dashboard', icon:'dashboard'},
+    {key:'insights', label:'Insights', icon:'insights'},
+  ]},
+  {group:'Pipeline', items:[
+    {key:'clients', label:'Clients', icon:'clients'},
+    {key:'leads', label:'Leads', icon:'leads'},
+    {key:'deals', label:'Deals', icon:'deals'},
+  ]},
+  {group:'Portfolio', items:[
+    {key:'properties', label:'Properties', icon:'properties'},
+    {key:'investments', label:'Investments', icon:'investments'},
+    {key:'cities', label:'Cities', icon:'cities'},
+    {key:'roi', label:'ROI Analysis', icon:'roi'},
+  ]},
+  {group:'Operations', items:[
+    {key:'financial', label:'Financial', icon:'financial'},
+    {key:'agents', label:'Agents', icon:'agents'},
+    {key:'reports', label:'Reports', icon:'reports'},
+  ]},
+];
+
+const PAGE_META = {
+  dashboard:{title:'Dashboard', sub:'Portfolio performance & market overview'},
+  insights:{title:'Insights', sub:'Data-driven recommendations for better decisions'},
+  properties:{title:'Properties', sub:'Manage your property inventory'},
+  clients:{title:'Clients', sub:'Buyers, sellers, investors & tenants'},
+  leads:{title:'Leads', sub:'Pipeline from first contact to close'},
+  deals:{title:'Deals', sub:'Target and closed transactions'},
+  investments:{title:'Investments', sub:'Track capital deployed and returns'},
+  financial:{title:'Financial', sub:'Income, expenses and profit'},
+  cities:{title:'Cities', sub:'Market insight by location'},
+  roi:{title:'ROI Analysis', sub:'Compare returns across the portfolio'},
+  agents:{title:'Agents', sub:'Team performance and targets'},
+  reports:{title:'Reports', sub:'Export polished PDF reports'},
+};
+
+const ADD_MAP = {properties:'properties', clients:'clients', leads:'leads', deals:'deals', investments:'investments', cities:'cities', financial:'financial'};
+
+const ICONS = {
+  dashboard:`<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>`,
+  properties:`<path d="M4 21V10l8-6 8 6v11"/><path d="M9 21v-7h6v7"/>`,
+  clients:`<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 21v-1.5C3 16.5 5.7 15 9 15s6 1.5 6 4.5V21"/><path d="M15.2 15.3c2.2.4 4.8 1.7 4.8 4.2V21"/>`,
+  leads:`<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>`,
+  deals:`<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>`,
+  investments:`<polyline points="3,17 9,11 13,15 21,6"/><polyline points="15,6 21,6 21,12"/>`,
+  financial:`<path d="M12 2v20"/><path d="M17 6.5c0-1.9-2.2-3-5-3s-5 1.3-5 3 2.2 2.4 5 3 5 1.1 5 3-2.2 3-5 3-5-1.1-5-3"/>`,
+  cities:`<path d="M3 21h18"/><path d="M5 21V9l4-3 4 3v12"/><path d="M13 21V5l4-2 4 2v16"/>`,
+  roi:`<circle cx="12" cy="12" r="9"/><path d="M9 14l2-5 2 3 2-5"/>`,
+  agents:`<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/><path d="M16 4.2c1.4.4 2.4 1.7 2.4 3.2 0 1.5-1 2.8-2.4 3.2"/>`,
+  reports:`<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>`,
+  insights:`<path d="M12 2a6.5 6.5 0 0 0-3.8 11.8c.6.45.8 1 .8 1.7" /><path d="M15 15.5c0-.7.2-1.25.8-1.7A6.5 6.5 0 0 0 12 2"/><path d="M9.5 18h5"/><path d="M10.5 21h3"/>`,
+};
+function icon(name){ return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||''}</svg>`; }
+
+/* =====================================================================
+   2. UTILITIES
+   ===================================================================== */
+function fmtMoney(n){ if(n==null||isNaN(n)) n=0; return CURRENCY_SYMBOL + Number(n).toLocaleString('en-PH',{maximumFractionDigits:0}); }
+function fmtPct(n){ if(n==null||isNaN(n)) n=0; const v=Number(n); return (v>=0?'+':'')+v.toFixed(2)+'%'; }
+function fmtDate(d){ if(!d) return '—'; const dt=new Date(d); if(isNaN(dt.getTime())) return '—'; return dt.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}); }
+function cap(s){ if(!s) return ''; return String(s).charAt(0).toUpperCase()+String(s).slice(1); }
+function escapeHtml(s){ if(s==null) return ''; return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function findById(arr,id){ return (arr||[]).find(x=>x.id===id); }
+function cityName(id){ const c=findById(state.cities,id); return c? c.name : '—'; }
+function agentName(id){ const p=findById(state.profiles,id); return p? p.full_name : 'Unassigned'; }
+function clientName(id){ const c=findById(state.clients,id); return c? c.full_name : '—'; }
+function propertyTitle(id){ const p=findById(state.properties,id); return p? p.title : '—'; }
+function myId(){ return (state.session && state.session.user) ? state.session.user.id : null; }
+function isAdmin(){ return !!(state.profile && state.profile.role==='admin'); }
+function sumBy(arr,keyFn,valFn){ const m={}; (arr||[]).forEach(x=>{ const k=keyFn(x)||'Other'; m[k]=(m[k]||0)+(valFn(x)||0); }); return m; }
+function investmentsForCity(cityId){ const ids=state.properties.filter(p=>p.city_id===cityId).map(p=>p.id); return state.investments.filter(i=>ids.includes(i.property_id)); }
+function computeROI(inv){
+  const invested = Number(inv.amount_invested)||0;
+  if(invested<=0) return null;
+  const linked = state.financial.filter(t=>t.investment_id===inv.id);
+  const txNet = linked.reduce((s,t)=>{ const sign = t.transaction_type==='income' ? 1 : -1; return s + sign*(Number(t.amount)||0); },0);
+  const baseValue = inv.current_value!=null ? Number(inv.current_value) : (inv.actual_roi_percent!=null ? invested*(1+Number(inv.actual_roi_percent)/100) : invested);
+  const netReturn = (baseValue - invested) + txNet;
+  const roiPct = (netReturn/invested)*100;
+  return {netReturn, roiPct, baseValue, txNet};
+}
+function lastNMonths(n){
+  const arr=[]; const base=new Date(); base.setDate(1);
+  for(let i=n-1;i>=0;i--){ const dt=new Date(base.getFullYear(), base.getMonth()-i, 1); arr.push({key: dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'), label: dt.toLocaleDateString('en-US',{month:'short',year:'2-digit'})}); }
+  return arr;
+}
+function monthKey(dateStr){ if(!dateStr) return ''; const d=new Date(dateStr); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function tableShell(headers, bodyHtml){
+  return `<div class="table-scroll"><table class="data-table"><thead><tr>${headers.map(h=>`<th class="${h.num?'num':''}">${h.label}</th>`).join('')}</tr></thead><tbody>${bodyHtml || `<tr class="empty-row"><td colspan="${headers.length}">No records yet.</td></tr>`}</tbody></table></div>`;
+}
+function kpiCard(label,value,delta,trend,sparkHtml){
+  const cls = trend==='up'?'up':trend==='down'?'down':'flat';
+  const arrow = trend==='up'?'▲':trend==='down'?'▼':'•';
+  return `<div class="kpi-card"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div><div class="kpi-delta ${cls}">${arrow} ${delta}</div>${sparkHtml||''}</div>`;
+}
+function trendBadge(t){ const map={rising:'b-pos',stable:'b-info',declining:'b-neg'}; return `<span class="badge ${map[t]||'b-muted'}">${t||'—'}</span>`; }
+function toast(msg, isErr){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show'+(isErr?' err':'');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+/* =====================================================================
+   3. ENTITY CONFIG (drives generic add/edit modal + permissions)
+   ===================================================================== */
+const ENTITIES = {
+  cities: {
+    table:'cities', label:'City', canWrite:()=>isAdmin(),
+    fields:[
+      {name:'name', label:'City name', type:'text', required:true},
+      {name:'country', label:'Country', type:'text'},
+      {name:'region', label:'Region', type:'text'},
+      {name:'avg_price_per_sqm', label:'Avg price / sqm', type:'number', step:'0.01'},
+      {name:'market_trend', label:'Market trend', type:'select', options:[{value:'rising',label:'Rising'},{value:'stable',label:'Stable'},{value:'declining',label:'Declining'}]},
+      {name:'growth_rate', label:'YoY growth %', type:'number', step:'0.01'},
+      {name:'population', label:'Population', type:'number'},
+      {name:'notes', label:'Notes', type:'textarea', full:true},
+    ]
+  },
+  clients: {
+    table:'clients', label:'Client', canWrite:()=>true,
+    fields:[
+      {name:'full_name', label:'Full name', type:'text', required:true},
+      {name:'email', label:'Email', type:'email'},
+      {name:'phone', label:'Phone', type:'text'},
+      {name:'client_type', label:'Type', type:'select', options:[{value:'buyer',label:'Buyer'},{value:'seller',label:'Seller'},{value:'investor',label:'Investor'},{value:'tenant',label:'Tenant'}]},
+      {name:'budget_min', label:'Budget min', type:'number'},
+      {name:'budget_max', label:'Budget max', type:'number'},
+      {name:'preferred_city_id', label:'Preferred city', type:'select', optionsFn:()=>state.cities.map(c=>({value:c.id,label:c.name}))},
+      {name:'status', label:'Status', type:'select', options:[{value:'lead',label:'Lead'},{value:'active',label:'Active'},{value:'closed',label:'Closed'},{value:'inactive',label:'Inactive'}]},
+      {name:'source', label:'Source', type:'select', options:[{value:'referral',label:'Referral'},{value:'website',label:'Website'},{value:'social_media',label:'Social Media'},{value:'walk_in',label:'Walk-in'},{value:'advertisement',label:'Advertisement'},{value:'other',label:'Other'}]},
+      {name:'assigned_agent_id', label:'Assigned agent', type:'select', optionsFn:()=>state.profiles.map(p=>({value:p.id,label:p.full_name}))},
+      {name:'notes', label:'Notes', type:'textarea', full:true},
+    ]
+  },
+  properties: {
+    table:'properties', label:'Property', canWrite:()=>true,
+    fields:[
+      {name:'title', label:'Title', type:'text', required:true},
+      {name:'address', label:'Address', type:'text'},
+      {name:'city_id', label:'City', type:'select', optionsFn:()=>state.cities.map(c=>({value:c.id,label:c.name}))},
+      {name:'property_type', label:'Type', type:'select', options:['apartment','villa','house','office','retail','land','warehouse'].map(t=>({value:t,label:cap(t)}))},
+      {name:'listing_type', label:'Listing type', type:'select', options:[{value:'sale',label:'Sale'},{value:'rent',label:'Rent'}]},
+      {name:'status', label:'Status', type:'select', options:['available','reserved','sold','rented','off_market'].map(t=>({value:t,label:cap(t.replace('_',' '))}))},
+      {name:'price', label:'Price', type:'number', required:true},
+      {name:'purchase_price', label:'Purchase / cost basis', type:'number'},
+      {name:'size_sqm', label:'Size (sqm)', type:'number'},
+      {name:'bedrooms', label:'Bedrooms', type:'number'},
+      {name:'bathrooms', label:'Bathrooms', type:'number'},
+      {name:'agent_id', label:'Listing agent', type:'select', optionsFn:()=>state.profiles.map(p=>({value:p.id,label:p.full_name}))},
+      {name:'listing_date', label:'Listing date', type:'date'},
+      {name:'sold_date', label:'Sold date', type:'date'},
+      {name:'image_url', label:'Image URL', type:'text', full:true},
+      {name:'description', label:'Description', type:'textarea', full:true},
+    ]
+  },
+  leads: {
+    table:'leads', label:'Lead', canWrite:()=>true,
+    fields:[
+      {name:'client_id', label:'Client', type:'select', required:true, optionsFn:()=>state.clients.map(c=>({value:c.id,label:c.full_name}))},
+      {name:'property_id', label:'Property', type:'select', optionsFn:()=>state.properties.map(p=>({value:p.id,label:p.title}))},
+      {name:'agent_id', label:'Agent', type:'select', optionsFn:()=>state.profiles.map(p=>({value:p.id,label:p.full_name}))},
+      {name:'stage', label:'Stage', type:'select', options:['new','contacted','qualified','negotiation','won','lost'].map(s=>({value:s,label:cap(s)}))},
+      {name:'source', label:'Source', type:'text'},
+      {name:'estimated_value', label:'Estimated value', type:'number'},
+      {name:'probability', label:'Probability %', type:'number'},
+      {name:'expected_close_date', label:'Expected close', type:'date'},
+      {name:'lost_reason', label:'Lost reason', type:'text'},
+      {name:'notes', label:'Notes', type:'textarea', full:true},
+    ]
+  },
+  deals: {
+    table:'deals', label:'Deal', canWrite:()=>true,
+    fields:[
+      {name:'client_id', label:'Client', type:'select', required:true, optionsFn:()=>state.clients.map(c=>({value:c.id,label:c.full_name}))},
+      {name:'property_id', label:'Property', type:'select', optionsFn:()=>state.properties.map(p=>({value:p.id,label:p.title}))},
+      {name:'agent_id', label:'Agent', type:'select', optionsFn:()=>state.profiles.map(p=>({value:p.id,label:p.full_name}))},
+      {name:'deal_type', label:'Deal type', type:'select', options:[{value:'sale',label:'Sale'},{value:'rent',label:'Rent'},{value:'lease',label:'Lease'}]},
+      {name:'status', label:'Status', type:'select', options:['target','in_progress','closed_won','closed_lost'].map(s=>({value:s,label:cap(s.replace('_',' '))}))},
+      {name:'deal_value', label:'Deal value', type:'number', required:true},
+      {name:'commission_rate', label:'Commission %', type:'number', step:'0.01'},
+      {name:'commission_amount', label:'Commission amount', type:'number'},
+      {name:'target_date', label:'Target date', type:'date'},
+      {name:'closed_date', label:'Closed date', type:'date'},
+      {name:'notes', label:'Notes', type:'textarea', full:true},
+    ]
+  },
+  investments: {
+    table:'investments', label:'Investment', canWrite:()=>true,
+    fields:[
+      {name:'property_id', label:'Property', type:'select', required:true, optionsFn:()=>state.properties.map(p=>({value:p.id,label:p.title}))},
+      {name:'investor_client_id', label:'Investor', type:'select', optionsFn:()=>state.clients.map(c=>({value:c.id,label:c.full_name}))},
+      {name:'investment_type', label:'Type', type:'select', options:['purchase','renovation','flip','rental_hold','development'].map(t=>({value:t,label:cap(t.replace('_',' '))}))},
+      {name:'amount_invested', label:'Amount invested', type:'number', required:true},
+      {name:'expected_roi_percent', label:'Expected ROI %', type:'number', step:'0.01'},
+      {name:'actual_roi_percent', label:'Actual ROI %', type:'number', step:'0.01'},
+      {name:'current_value', label:'Current / exit value', type:'number'},
+      {name:'investment_date', label:'Investment date', type:'date'},
+      {name:'exit_date', label:'Exit date', type:'date'},
+      {name:'status', label:'Status', type:'select', options:[{value:'active',label:'Active'},{value:'exited',label:'Exited'}]},
+      {name:'notes', label:'Notes', type:'textarea', full:true},
+    ]
+  },
+  financial: {
+    table:'financial_transactions', label:'Transaction', canWrite:()=>isAdmin(),
+    fields:[
+      {name:'transaction_type', label:'Type', type:'select', required:true, options:['income','expense','commission','maintenance','tax','other'].map(t=>({value:t,label:cap(t)}))},
+      {name:'category', label:'Category', type:'text'},
+      {name:'amount', label:'Amount', type:'number', required:true},
+      {name:'currency', label:'Currency', type:'text', default:'PHP'},
+      {name:'transaction_date', label:'Date', type:'date', required:true},
+      {name:'city_id', label:'City', type:'select', optionsFn:()=>state.cities.map(c=>({value:c.id,label:c.name}))},
+      {name:'property_id', label:'Property', type:'select', optionsFn:()=>state.properties.map(p=>({value:p.id,label:p.title}))},
+      {name:'deal_id', label:'Deal', type:'select', optionsFn:()=>state.deals.map(d=>({value:d.id,label:clientName(d.client_id)+' · '+fmtMoney(d.deal_value)}))},
+      {name:'investment_id', label:'Investment', type:'select', optionsFn:()=>state.investments.map(i=>({value:i.id,label:propertyTitle(i.property_id)+' · '+fmtMoney(i.amount_invested)}))},
+      {name:'description', label:'Description', type:'textarea', full:true},
+    ]
+  },
+  profilesEdit: {
+    table:'profiles', label:'Agent',
+    fields:(row)=> isAdmin() ? [
+      {name:'full_name', label:'Full name', type:'text', required:true},
+      {name:'phone', label:'Phone', type:'text'},
+      {name:'role', label:'Role', type:'select', options:[{value:'agent',label:'Agent'},{value:'admin',label:'Admin'}]},
+      {name:'status', label:'Status', type:'select', options:[{value:'active',label:'Active'},{value:'inactive',label:'Inactive'}]},
+      {name:'commission_rate', label:'Default commission %', type:'number', step:'0.01'},
+      {name:'monthly_target', label:'Monthly target', type:'number'},
+    ] : [
+      {name:'full_name', label:'Full name', type:'text', required:true},
+      {name:'phone', label:'Phone', type:'text'},
+    ]
+  }
+};
+
+/* =====================================================================
+   4. AUTH
+   ===================================================================== */
+async function init(){
+  supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  setupChartDefaults();
+  wireAuthUI();
+  wireAppShellUI();
+  renderSidebarNav();
+
+  const { data:{ session } } = await supabaseClient.auth.getSession();
+  if(session){ await onSignedIn(session); } else { showAuthScreen(); }
+
+  supabaseClient.auth.onAuthStateChange((event, session)=>{
+    if(event==='SIGNED_IN' && !state.session){ onSignedIn(session); }
+    if(event==='SIGNED_OUT'){ state.session=null; state.profile=null; showAuthScreen(); }
+  });
+}
+
+function showAuthScreen(){
+  document.getElementById('auth-screen').style.display='flex';
+  document.getElementById('app-shell').style.display='none';
+}
+
+async function onSignedIn(session){
+  state.session = session;
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app-shell').style.display='block';
+  const { data:profile, error } = await supabaseClient.from('profiles').select('*').eq('id', session.user.id).single();
+  if(error || !profile){
+    toast('Could not load your profile — try refreshing.', true);
+  } else {
+    state.profile = profile;
+    document.getElementById('user-name').textContent = profile.full_name;
+    document.getElementById('user-role').textContent = profile.role;
+    document.getElementById('user-avatar').textContent = (profile.full_name||'?').charAt(0).toUpperCase();
+  }
+  await loadAll();
+  renderAll();
+  showView('dashboard');
+}
+
+function wireAuthUI(){
+  document.getElementById('show-signup').onclick = ()=>{ document.getElementById('login-pane').classList.add('hidden'); document.getElementById('signup-pane').classList.remove('hidden'); };
+  document.getElementById('show-login').onclick = ()=>{ document.getElementById('signup-pane').classList.add('hidden'); document.getElementById('login-pane').classList.remove('hidden'); };
+
+  document.getElementById('login-btn').onclick = async ()=>{
+    const email=document.getElementById('login-email').value.trim();
+    const password=document.getElementById('login-password').value;
+    const errBox=document.getElementById('login-error'); errBox.style.display='none';
+    if(!email||!password){ errBox.textContent='Enter your email and password.'; errBox.style.display='block'; return; }
+    const { error } = await supabaseClient.auth.signInWithPassword({email,password});
+    if(error){ errBox.textContent=error.message; errBox.style.display='block'; }
+  };
+
+  document.getElementById('signup-btn').onclick = async ()=>{
+    const full_name=document.getElementById('signup-name').value.trim();
+    const email=document.getElementById('signup-email').value.trim();
+    const password=document.getElementById('signup-password').value;
+    const errBox=document.getElementById('signup-error'); errBox.style.display='none';
+    if(!full_name||!email||!password){ errBox.textContent='Fill in all fields.'; errBox.style.display='block'; return; }
+    const { error } = await supabaseClient.auth.signUp({ email, password, options:{ data:{ full_name } } });
+    if(error){ errBox.textContent=error.message; errBox.style.display='block'; return; }
+    toast('Account created. If email confirmation is on, check your inbox, then sign in.');
+    document.getElementById('signup-pane').classList.add('hidden');
+    document.getElementById('login-pane').classList.remove('hidden');
+  };
+}
+
+function wireAppShellUI(){
+  document.getElementById('signout-btn').onclick = async ()=>{ await supabaseClient.auth.signOut(); };
+  document.getElementById('menu-toggle').onclick = ()=> document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('modal-close').onclick = closeModalOverlay;
+  document.getElementById('modal-cancel').onclick = closeModalOverlay;
+  document.getElementById('modal-save').onclick = saveModal;
+  document.getElementById('modal-overlay').addEventListener('click', (e)=>{ if(e.target.id==='modal-overlay') closeModalOverlay(); });
+
+  const gsInput=document.getElementById('global-search');
+  const gsResults=document.getElementById('global-search-results');
+  let gsTimer=null;
+  gsInput.addEventListener('input', ()=>{
+    clearTimeout(gsTimer);
+    gsTimer=setTimeout(()=>runGlobalSearch(gsInput.value), 150);
+  });
+  gsInput.addEventListener('focus', ()=>{ if(gsInput.value.trim()) runGlobalSearch(gsInput.value); });
+  document.addEventListener('click', (e)=>{ if(!e.target.closest('.global-search-wrap')) gsResults.classList.remove('open'); });
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ gsResults.classList.remove('open'); gsInput.blur(); } });
+}
+
+function runGlobalSearch(qRaw){
+  const gsResults=document.getElementById('global-search-results');
+  const q=(qRaw||'').trim().toLowerCase();
+  if(q.length<2){ gsResults.classList.remove('open'); gsResults.innerHTML=''; return; }
+
+  const groups=[
+    {label:'Clients', items: state.clients.filter(c=>(c.full_name||'').toLowerCase().includes(q) || (c.email||'').toLowerCase().includes(q)).slice(0,5)
+      .map(c=>({title:c.full_name, sub:cap(c.client_type)+' · '+cap(c.status), onClick:`openEditModal('clients','${c.id}')`}))},
+    {label:'Properties', items: state.properties.filter(p=>(p.title||'').toLowerCase().includes(q) || (p.address||'').toLowerCase().includes(q)).slice(0,5)
+      .map(p=>({title:p.title, sub:cityName(p.city_id)+' · '+fmtMoney(p.price), onClick:`openEditModal('properties','${p.id}')`}))},
+    {label:'Leads', items: state.leads.filter(l=>clientName(l.client_id).toLowerCase().includes(q) || propertyTitle(l.property_id).toLowerCase().includes(q)).slice(0,5)
+      .map(l=>({title:clientName(l.client_id), sub:cap(l.stage)+' · '+fmtMoney(l.estimated_value), onClick:`openEditModal('leads','${l.id}')`}))},
+    {label:'Deals', items: state.deals.filter(d=>clientName(d.client_id).toLowerCase().includes(q) || propertyTitle(d.property_id).toLowerCase().includes(q)).slice(0,5)
+      .map(d=>({title:clientName(d.client_id), sub:cap(d.status.replace('_',' '))+' · '+fmtMoney(d.deal_value), onClick:`openEditModal('deals','${d.id}')`}))},
+  ].filter(g=>g.items.length);
+
+  if(!groups.length){ gsResults.innerHTML=`<div class="gs-empty">No matches for "${escapeHtml(qRaw)}"</div>`; gsResults.classList.add('open'); return; }
+
+  gsResults.innerHTML = groups.map(g=>`
+    <div class="gs-group-label">${g.label}</div>
+    ${g.items.map(it=>`<div class="gs-item" onclick="${it.onClick}; closeGlobalSearch();"><div>${escapeHtml(it.title)}</div><div class="gs-sub">${escapeHtml(it.sub)}</div></div>`).join('')}
+  `).join('');
+  gsResults.classList.add('open');
+}
+function closeGlobalSearch(){
+  document.getElementById('global-search-results').classList.remove('open');
+  document.getElementById('global-search').value='';
+}
+
+function renderSidebarNav(){
+  const wrap=document.getElementById('nav-list');
+  wrap.innerHTML = NAV.map(g=>`<div class="nav-group-label">${g.group}</div>${g.items.map(n=>`<div class="nav-item" data-key="${n.key}">${icon(n.icon)}<span>${n.label}</span></div>`).join('')}`).join('');
+  wrap.querySelectorAll('.nav-item').forEach(el=> el.onclick = ()=> showView(el.dataset.key));
+}
+
+function showView(key){
+  document.querySelectorAll('#view-container .view').forEach(v=>v.classList.remove('active'));
+  const target=document.getElementById('view-'+key);
+  if(target) target.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.key===key));
+  const meta = PAGE_META[key] || {title:'',sub:''};
+  document.getElementById('page-title').textContent = meta.title;
+  document.getElementById('page-sub').textContent = meta.sub;
+  setTopbarActions(key);
+  state.currentView = key;
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function setTopbarActions(key){
+  const wrap=document.getElementById('topbar-actions'); wrap.innerHTML='';
+  const entityKey = ADD_MAP[key];
+  if(entityKey){
+    const cfg=ENTITIES[entityKey];
+    if(!cfg.canWrite || cfg.canWrite()){
+      const btn=document.createElement('button');
+      btn.className='btn btn-primary'; btn.textContent='+ Add '+cfg.label;
+      btn.onclick=()=>openEntityModal(entityKey);
+      wrap.appendChild(btn);
+    }
+  }
+}
+
+/* =====================================================================
+   5. DATA LAYER
+   ===================================================================== */
+async function loadAll(){
+  try{
+    const keys=['profiles','cities','clients','properties','leads','deals','investments','financial'];
+    const results = await Promise.all([
+      supabaseClient.from('profiles').select('*').order('full_name'),
+      supabaseClient.from('cities').select('*').order('name'),
+      supabaseClient.from('clients').select('*').order('created_at',{ascending:false}),
+      supabaseClient.from('properties').select('*').order('created_at',{ascending:false}),
+      supabaseClient.from('leads').select('*').order('created_at',{ascending:false}),
+      supabaseClient.from('deals').select('*').order('created_at',{ascending:false}),
+      supabaseClient.from('investments').select('*').order('investment_date',{ascending:false}),
+      supabaseClient.from('financial_transactions').select('*').order('transaction_date',{ascending:false}),
+    ]);
+    results.forEach((r,i)=>{ if(r.error){ console.error(keys[i], r.error); } state[keys[i]] = r.data || []; });
+  }catch(e){ toast('Failed to load data: '+e.message, true); }
+}
+
+function renderAll(){
+  renderDashboard(); renderInsights(); renderProperties(); renderClients(); renderLeads(); renderDeals();
+  renderInvestments(); renderFinancial(); renderCities(); renderROI(); renderAgents(); renderReports();
+  document.getElementById('global-loading').classList.add('hidden');
+}
+
+/* =====================================================================
+   6. GENERIC MODAL (ADD / EDIT)
+   ===================================================================== */
+function getFields(cfg, row){ return typeof cfg.fields==='function' ? cfg.fields(row) : cfg.fields; }
+
+function renderField(f, row){
+  const val = row ? (row[f.name] ?? '') : (f.default ?? '');
+  const wrapClass = f.full ? 'field full' : 'field';
+  if(f.type==='select'){
+    const opts = f.optionsFn ? f.optionsFn() : f.options;
+    const optHtml = ['<option value="">—</option>'].concat(opts.map(o=>`<option value="${o.value}" ${String(val)===String(o.value)?'selected':''}>${escapeHtml(o.label)}</option>`)).join('');
+    return `<div class="${wrapClass}"><label>${f.label}${f.required?' *':''}</label><select data-field="${f.name}">${optHtml}</select></div>`;
+  }
+  if(f.type==='textarea'){
+    return `<div class="${wrapClass}"><label>${f.label}</label><textarea data-field="${f.name}">${val!=null?escapeHtml(val):''}</textarea></div>`;
+  }
+  return `<div class="${wrapClass}"><label>${f.label}${f.required?' *':''}</label><input type="${f.type}" ${f.step?`step="${f.step}"`:''} data-field="${f.name}" value="${val!=null?escapeHtml(String(val)):''}" /></div>`;
+}
+
+function openEntityModal(entityKey, existingRow){
+  const cfg = ENTITIES[entityKey];
+  currentModal = {entityKey, id: existingRow ? existingRow.id : null};
+  document.getElementById('modal-title').textContent = (existingRow ? 'Edit ' : 'Add ') + cfg.label;
+  const fields = getFields(cfg, existingRow);
+  document.getElementById('modal-body').innerHTML = `<div class="form-grid">${fields.map(f=>renderField(f, existingRow)).join('')}</div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openEditModal(entityKey, id){
+  const stateKey = entityKey==='profilesEdit' ? 'profiles' : entityKey;
+  const row = (state[stateKey]||[]).find(r=>r.id===id);
+  openEntityModal(entityKey, row);
+}
+
+function closeModalOverlay(){ document.getElementById('modal-overlay').classList.remove('open'); currentModal=null; }
+
+function findExistingRow(){
+  const stateKey = currentModal.entityKey==='profilesEdit' ? 'profiles' : currentModal.entityKey;
+  return (state[stateKey]||[]).find(r=>r.id===currentModal.id);
+}
+
+function saveModal(){
+  if(!currentModal) return;
+  const cfg = ENTITIES[currentModal.entityKey];
+  const fields = getFields(cfg, currentModal.id ? findExistingRow() : null);
+  const data = {};
+  let missingLabel = null;
+  fields.forEach(f=>{
+    const elm = document.querySelector(`#modal-body [data-field="${f.name}"]`);
+    if(!elm) return;
+    let v = elm.value;
+    if(f.type==='number'){ v = v===''? null : Number(v); }
+    else if(v===''){ v = null; }
+    if(f.required && (v===null || v==='')) missingLabel = f.label;
+    data[f.name] = v;
+  });
+  if(missingLabel){ toast('Please fill in: '+missingLabel, true); return; }
+  ['agent_id','assigned_agent_id'].forEach(k=>{ if(k in data && !data[k] && state.session) data[k]=state.session.user.id; });
+
+  const table = cfg.table;
+  const req = currentModal.id
+    ? supabaseClient.from(table).update(data).eq('id', currentModal.id)
+    : supabaseClient.from(table).insert(data);
+
+  req.then(({error})=>{
+    if(error){ toast(error.message, true); return; }
+    toast(currentModal.id ? 'Updated successfully' : 'Created successfully');
+    closeModalOverlay();
+    loadAll().then(renderAll);
+  });
+}
+
+function deleteEntity(entityKey, id){
+  if(!confirm('Delete this record? This cannot be undone.')) return;
+  const cfg = ENTITIES[entityKey];
+  supabaseClient.from(cfg.table).delete().eq('id', id).then(({error})=>{
+    if(error){ toast(error.message, true); return; }
+    toast('Deleted');
+    loadAll().then(renderAll);
+  });
+}
+
+/* =====================================================================
+   7. CHARTS
+   ===================================================================== */
+function setupChartDefaults(){
+  Chart.defaults.color = getCSS('--text-secondary');
+  Chart.defaults.font.family = "Inter, sans-serif";
+  Chart.defaults.font.size = 11;
+}
+function destroyChart(key){ if(state.charts[key]){ state.charts[key].destroy(); delete state.charts[key]; } }
+function makeChart(key, canvasId, config){
+  destroyChart(key);
+  const ctx = document.getElementById(canvasId);
+  if(!ctx) return;
+  state.charts[key] = new Chart(ctx, config);
+}
+function baseChartOptions(opts={}){
+  return {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:!!opts.legend, labels:{boxWidth:10, boxHeight:10}}, tooltip:{backgroundColor:'#1C2530', borderColor:'#283241', borderWidth:1} },
+    scales: opts.noScales ? {} : { x:{grid:{display:false}}, y:{grid:{color:'rgba(255,255,255,0.05)'}} }
+  };
+}
+function sparkline(data, color){
+  if(!data || !data.length) return '';
+  const w=64,h=22;
+  const max=Math.max(...data,0), min=Math.min(...data,0);
+  const range=(max-min)||1;
+  const pts=data.map((v,i)=>`${(i/Math.max(data.length-1,1))*w},${h-((v-min)/range)*h}`).join(' ');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;margin-top:6px;overflow:visible;"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+/* =====================================================================
+   7b. ADDITIONAL CALCULATIONS
+   ===================================================================== */
+function avgDaysOnMarket(){
+  const sold=state.properties.filter(p=>p.status==='sold' && p.sold_date && p.listing_date);
+  if(!sold.length) return null;
+  const total=sold.reduce((s,p)=>s+(new Date(p.sold_date)-new Date(p.listing_date))/86400000, 0);
+  return total/sold.length;
+}
+function leadConversionRate(){
+  const decided=state.leads.filter(l=>['won','lost'].includes(l.stage));
+  if(!decided.length) return 0;
+  return (decided.filter(l=>l.stage==='won').length/decided.length)*100;
+}
+
+/* =====================================================================
+   7c. RECOMMENDATIONS ENGINE
+   Rule-based insights computed live from whatever is in Supabase right now.
+   ===================================================================== */
+function generateRecommendations(){
+  const recs=[];
+  const now=new Date();
+
+  // Best performing city (opportunity)
+  const cityROI = state.cities.map(c=>{
+    const invs=investmentsForCity(c.id).map(computeROI).filter(Boolean);
+    return invs.length ? {city:c, avg: invs.reduce((s,r)=>s+r.roiPct,0)/invs.length, n:invs.length} : null;
+  }).filter(Boolean).sort((a,b)=>b.avg-a.avg);
+  if(cityROI.length){
+    const best=cityROI[0];
+    recs.push({type:'opportunity', icon:'roi', title:`${best.city.name} is your top performing market`,
+      text:`Investments in ${best.city.name} are averaging ${fmtPct(best.avg)} ROI across ${best.n} tracked investment${best.n>1?'s':''}. Consider prioritizing acquisitions here.`, view:'cities'});
+  }
+
+  // Best investment type
+  const types=['purchase','renovation','flip','rental_hold','development'];
+  const typeROI = types.map(t=>{
+    const items=state.investments.filter(i=>i.investment_type===t).map(computeROI).filter(Boolean);
+    return items.length ? {type:t, avg: items.reduce((s,r)=>s+r.roiPct,0)/items.length, n:items.length} : null;
+  }).filter(Boolean).sort((a,b)=>b.avg-a.avg);
+  if(typeROI.length && typeROI[0].n>=2){
+    recs.push({type:'opportunity', icon:'investments', title:`${cap(typeROI[0].type.replace('_',' '))} deals are outperforming`,
+      text:`Across ${typeROI[0].n} investments, "${cap(typeROI[0].type.replace('_',' '))}" averages ${fmtPct(typeROI[0].avg)} ROI — your strongest strategy right now.`, view:'roi'});
+  }
+
+  // Underperforming investments (warning)
+  const losing = state.investments.map(i=>({inv:i, r:computeROI(i)})).filter(x=>x.r && x.r.roiPct<0).sort((a,b)=>a.r.roiPct-b.r.roiPct);
+  if(losing.length){
+    const names=losing.slice(0,3).map(x=>propertyTitle(x.inv.property_id)).join(', ');
+    recs.push({type:'warning', icon:'investments', title:`${losing.length} investment${losing.length>1?'s are':' is'} underwater`,
+      text:`${names} ${losing.length>3?'and others ':''}currently show negative ROI. Review pricing, holding costs, or exit timing.`, view:'roi'});
+  }
+
+  // Stale leads (warning)
+  const stale = state.leads.filter(l=>['contacted','qualified','negotiation'].includes(l.stage) && l.updated_at && (now-new Date(l.updated_at))/86400000 > 21);
+  if(stale.length){
+    recs.push({type:'warning', icon:'leads', title:`${stale.length} lead${stale.length>1?'s':''} going cold`,
+      text:`${stale.length} lead${stale.length>1?'s have':' has'} had no activity in over 3 weeks. A quick follow-up could rescue these deals before they go to "lost".`, view:'leads'});
+  }
+
+  // Hot leads about to close (opportunity)
+  const hot = state.leads.filter(l=>!['won','lost'].includes(l.stage) && Number(l.probability||0)>=70 && l.expected_close_date && (new Date(l.expected_close_date)-now)/86400000 <= 7 && (new Date(l.expected_close_date)-now)/86400000 >= -3);
+  if(hot.length){
+    recs.push({type:'opportunity', icon:'deals', title:`${hot.length} high-probability lead${hot.length>1?'s':''} closing soon`,
+      text:`${hot.length} lead${hot.length>1?'s are':' is'} above 70% probability with an expected close within a week. Prioritize these for a final push.`, view:'leads'});
+  }
+
+  // Properties sitting too long (info)
+  const aging = state.properties.filter(p=>p.status==='available' && p.listing_date && (now-new Date(p.listing_date))/86400000 > 90);
+  if(aging.length){
+    recs.push({type:'info', icon:'properties', title:`${aging.length} listing${aging.length>1?'s':''} have been on market 90+ days`,
+      text:`Properties sitting this long often need a price review or refreshed marketing. Average time to sell across your sold inventory is ${avgDaysOnMarket()!=null? Math.round(avgDaysOnMarket())+' days.' : 'not yet established.'}`, view:'properties'});
+  }
+
+  // Agents behind target (warning)
+  const behind = state.profiles.filter(p=>{
+    if(Number(p.monthly_target||0)<=0) return false;
+    const won = state.deals.filter(d=>d.agent_id===p.id && d.status==='closed_won' && monthKey(d.closed_date||d.updated_at)===monthKey(now.toISOString()));
+    const val = won.reduce((s,d)=>s+Number(d.deal_value||0),0);
+    return (val/Number(p.monthly_target))*100 < 50;
+  });
+  if(behind.length){
+    recs.push({type:'warning', icon:'agents', title:`${behind.length} agent${behind.length>1?'s are':' is'} under 50% of monthly target`,
+      text:`${behind.map(p=>p.full_name).slice(0,3).join(', ')}${behind.length>3?' and others':''} may need pipeline support or a check-in this month.`, view:'agents'});
+  }
+
+  // Cash flow this month (warning / success)
+  const thisMonthKey = monthKey(now.toISOString());
+  const monthIncome = state.financial.filter(t=>t.transaction_type==='income' && monthKey(t.transaction_date)===thisMonthKey).reduce((s,t)=>s+Number(t.amount||0),0);
+  const monthOutflow = state.financial.filter(t=>['expense','maintenance','tax','commission'].includes(t.transaction_type) && monthKey(t.transaction_date)===thisMonthKey).reduce((s,t)=>s+Number(t.amount||0),0);
+  if(monthIncome>0 || monthOutflow>0){
+    if(monthOutflow>monthIncome){
+      recs.push({type:'warning', icon:'financial', title:'Outflow exceeded income this month',
+        text:`This month's expenses, tax and commission total ${fmtMoney(monthOutflow)} against ${fmtMoney(monthIncome)} of income — a shortfall of ${fmtMoney(monthOutflow-monthIncome)}.`, view:'financial'});
+    } else if(monthIncome>0) {
+      recs.push({type:'success', icon:'financial', title:'Positive cash flow this month',
+        text:`Income is outpacing outflow by ${fmtMoney(monthIncome-monthOutflow)} so far this month. Keep it up.`, view:'financial'});
+    }
+  }
+
+  // Portfolio concentration (info)
+  const activeProps=state.properties.filter(p=>p.status!=='sold');
+  const totalVal=activeProps.reduce((s,p)=>s+Number(p.price||0),0);
+  if(totalVal>0){
+    const byCity = sumBy(activeProps, p=>cityName(p.city_id), p=>Number(p.price||0));
+    const top = Object.entries(byCity).sort((a,b)=>b[1]-a[1])[0];
+    const share = (top[1]/totalVal)*100;
+    if(share>50){
+      recs.push({type:'info', icon:'cities', title:`Portfolio is concentrated in ${top[0]}`,
+        text:`${fmtPct(share).replace('+','')} of your active portfolio value sits in ${top[0]}. Diversifying into other cities could reduce market-specific risk.`, view:'cities'});
+    }
+  }
+
+  if(!recs.length){
+    recs.push({type:'success', icon:'insights', title:'No urgent issues detected', text:'Your pipeline, portfolio and financials all look within normal ranges right now.', view:'dashboard'});
+  }
+  const weight={warning:0, opportunity:1, info:2, success:3};
+  return recs.sort((a,b)=>weight[a.type]-weight[b.type]);
+}
+
+/* =====================================================================
+   7d. VIEW: INSIGHTS
+   ===================================================================== */
+function renderInsights(){
+  const el=document.getElementById('view-insights');
+  const recs=generateRecommendations();
+  el.innerHTML = `
+    <div class="section-head"><h3>Recommendations</h3><div class="filter-row"><span style="font-size:11.5px;color:var(--text-tertiary);">${recs.length} insight${recs.length>1?'s':''} generated from live data</span></div></div>
+    <div class="insight-grid">
+      ${recs.map(r=>`
+        <div class="insight-card insight-${r.type}">
+          <div class="insight-icon">${icon(r.icon)}</div>
+          <div class="insight-body">
+            <span class="badge ${ {warning:'b-neg',opportunity:'b-pos',info:'b-info',success:'b-gold'}[r.type] }">${cap(r.type)}</span>
+            <h4>${r.title}</h4>
+            <p>${r.text}</p>
+            <button class="btn btn-ghost btn-sm" onclick="showView('${r.view}')">View details →</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+/* =====================================================================
+   8. VIEW: DASHBOARD
+   ===================================================================== */
+function renderDashboard(){
+  const el=document.getElementById('view-dashboard');
+  const activeDeals=state.deals.filter(d=>['target','in_progress'].includes(d.status));
+  const activeDealsValue=activeDeals.reduce((s,d)=>s+Number(d.deal_value||0),0);
+  const closedWon=state.deals.filter(d=>d.status==='closed_won');
+  const closedWonValue=closedWon.reduce((s,d)=>s+Number(d.deal_value||0),0);
+  const closedLost=state.deals.filter(d=>d.status==='closed_lost');
+  const winRate=(closedWon.length+closedLost.length)>0 ? (closedWon.length/(closedWon.length+closedLost.length))*100 : 0;
+  const activeProps=state.properties.filter(p=>p.status!=='sold');
+  const portfolioValue=activeProps.reduce((s,p)=>s+Number(p.price||0),0);
+  const soldCount=state.properties.filter(p=>p.status==='sold').length;
+  const income=state.financial.filter(t=>t.transaction_type==='income').reduce((s,t)=>s+Number(t.amount||0),0);
+  const outflow=state.financial.filter(t=>['expense','maintenance','tax','commission'].includes(t.transaction_type)).reduce((s,t)=>s+Number(t.amount||0),0);
+  const netProfit=income-outflow;
+  const roiList=state.investments.map(computeROI).filter(Boolean);
+  const avgROI=roiList.length ? roiList.reduce((s,r)=>s+r.roiPct,0)/roiList.length : 0;
+  const newLeads=state.clients.filter(c=>c.status==='lead').length;
+  const dom=avgDaysOnMarket();
+  const convRate=leadConversionRate();
+
+  const months=lastNMonths(6);
+  const pipelineSpark=months.map(m=>state.deals.filter(d=>['target','in_progress'].includes(d.status) && monthKey(d.created_at)===m.key).reduce((s,d)=>s+Number(d.deal_value||0),0));
+  const profitSpark=months.map(m=>{
+    const inc=state.financial.filter(t=>t.transaction_type==='income' && monthKey(t.transaction_date)===m.key).reduce((s,t)=>s+Number(t.amount||0),0);
+    const out=state.financial.filter(t=>['expense','maintenance','tax','commission'].includes(t.transaction_type) && monthKey(t.transaction_date)===m.key).reduce((s,t)=>s+Number(t.amount||0),0);
+    return inc-out;
+  });
+
+  const topRec = generateRecommendations()[0];
+  const bannerColor = {warning:'var(--negative)', opportunity:'var(--positive)', info:'var(--info)', success:'var(--accent)'}[topRec.type];
+
+  el.innerHTML = `
+    <div class="panel" style="margin-bottom:20px;border-left:3px solid ${bannerColor};display:flex;align-items:center;gap:14px;">
+      <div class="ricon" style="background:${bannerColor}1f;color:${bannerColor};flex:none;">${icon(topRec.icon)}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-tertiary);margin-bottom:2px;">Top recommendation</div>
+        <div style="font-weight:600;font-size:13.5px;margin-bottom:2px;">${topRec.title}</div>
+        <div style="font-size:12.5px;color:var(--text-secondary);">${topRec.text}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" style="flex:none;" onclick="showView('insights')">All insights →</button>
+    </div>
+
+    <div class="kpi-grid">
+      ${kpiCard('Active Pipeline', fmtMoney(activeDealsValue), activeDeals.length+' deals in progress', 'flat', sparkline(pipelineSpark, getCSS('--accent')))}
+      ${kpiCard('Closed Revenue', fmtMoney(closedWonValue), winRate.toFixed(0)+'% win rate', winRate>=50?'up':'down')}
+      ${kpiCard('Total Clients', state.clients.length, newLeads+' new leads', 'flat')}
+      ${kpiCard('Portfolio Value', fmtMoney(portfolioValue), state.properties.length+' listed · '+soldCount+' sold', 'flat')}
+      ${kpiCard('Net Profit', fmtMoney(netProfit), netProfit>=0?'Profitable':'Operating at a loss', netProfit>=0?'up':'down', sparkline(profitSpark, netProfit>=0?getCSS('--positive'):getCSS('--negative')))}
+      ${kpiCard('Avg. ROI', fmtPct(avgROI), roiList.length+' tracked investments', avgROI>=0?'up':'down')}
+      ${kpiCard('Avg. Days on Market', dom!=null? Math.round(dom) : '—', dom!=null? 'across '+soldCount+' sold properties' : 'no sales recorded yet', 'flat')}
+      ${kpiCard('Lead Conversion', fmtPct(convRate).replace('+',''), 'of decided leads end up won', convRate>=40?'up':'flat')}
+    </div>
+    <div class="panel-grid">
+      <div class="panel"><div class="panel-title">Income vs Expense <span class="muted">Last 6 months</span></div><div class="chart-wrap"><canvas id="chart-cashflow"></canvas></div></div>
+      <div class="panel"><div class="panel-title">Pipeline by Stage <span class="muted">${state.leads.length} leads</span></div><div class="chart-wrap"><canvas id="chart-pipeline"></canvas></div></div>
+    </div>
+    <div class="panel-grid">
+      <div class="panel"><div class="panel-title">Average ROI by City</div><div class="chart-wrap"><canvas id="chart-roi-city"></canvas></div></div>
+      <div class="panel"><div class="panel-title">Portfolio by Status</div><div class="chart-wrap"><canvas id="chart-portfolio-status"></canvas></div></div>
+    </div>
+    <div class="panel-grid">
+      <div class="panel">
+        <div class="panel-title">Top Cities <span class="muted">by growth rate</span></div>
+        ${tableShell([{label:'City'},{label:'Trend'},{label:'Growth',num:true},{label:'Avg/sqm',num:true}],
+          state.cities.slice().sort((a,b)=>Number(b.growth_rate)-Number(a.growth_rate)).slice(0,5).map(c=>
+            `<tr><td>${escapeHtml(c.name)}</td><td>${trendBadge(c.market_trend)}</td><td class="num">${fmtPct(c.growth_rate)}</td><td class="num">${fmtMoney(c.avg_price_per_sqm)}</td></tr>`
+          ).join(''))}
+      </div>
+      <div class="panel">
+        <div class="panel-title">Recent Activity</div>
+        ${recentActivityList()}
+      </div>
+    </div>
+  `;
+
+  makeChart('cashflow','chart-cashflow', cashflowChartConfig());
+  makeChart('pipeline','chart-pipeline', pipelineChartConfig());
+  makeChart('roiCity','chart-roi-city', roiByCityChartConfig());
+  makeChart('portfolioStatus','chart-portfolio-status', portfolioStatusChartConfig());
+}
+
+function recentActivityList(){
+  const items=[];
+  state.leads.forEach(l=>items.push({date:l.created_at, text:`New lead — ${escapeHtml(clientName(l.client_id))} (${cap(l.stage)})`}));
+  state.deals.forEach(d=>items.push({date:d.updated_at||d.created_at, text:`Deal ${cap(d.status.replace('_',' '))} — ${escapeHtml(clientName(d.client_id))} · ${fmtMoney(d.deal_value)}`}));
+  items.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const top=items.slice(0,6);
+  if(!top.length) return `<div class="loading-row">No activity yet.</div>`;
+  return `<div>${top.map(i=>`<div style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><span style="color:var(--text-tertiary);font-family:var(--font-mono);font-size:11px;">${fmtDate(i.date)}</span><br/>${i.text}</div>`).join('')}</div>`;
+}
+
+function cashflowChartConfig(){
+  const months=lastNMonths(6);
+  const incomeData=months.map(m=>state.financial.filter(t=>t.transaction_type==='income' && monthKey(t.transaction_date)===m.key).reduce((s,t)=>s+Number(t.amount||0),0));
+  const expenseData=months.map(m=>state.financial.filter(t=>['expense','maintenance','tax','commission'].includes(t.transaction_type) && monthKey(t.transaction_date)===m.key).reduce((s,t)=>s+Number(t.amount||0),0));
+  return { type:'line', data:{labels:months.map(m=>m.label), datasets:[
+    {label:'Income', data:incomeData, borderColor:getCSS('--positive'), backgroundColor:'transparent', tension:0.35},
+    {label:'Expense', data:expenseData, borderColor:getCSS('--negative'), backgroundColor:'transparent', tension:0.35},
+  ]}, options: baseChartOptions({legend:true}) };
+}
+function pipelineChartConfig(){
+  const stages=['new','contacted','qualified','negotiation','won','lost'];
+  const counts=stages.map(s=>state.leads.filter(l=>l.stage===s).length);
+  return { type:'bar', data:{labels:stages.map(s=>cap(s)), datasets:[{label:'Leads', data:counts, backgroundColor:getCSS('--accent'), borderRadius:4}]}, options: baseChartOptions({legend:false}) };
+}
+function roiByCityChartConfig(){
+  const labels=[]; const data=[];
+  state.cities.forEach(c=>{
+    const invs=investmentsForCity(c.id).map(computeROI).filter(Boolean);
+    if(invs.length){ labels.push(c.name); data.push(invs.reduce((s,r)=>s+r.roiPct,0)/invs.length); }
+  });
+  return { type:'bar', data:{labels, datasets:[{label:'Avg ROI %', data, backgroundColor:data.map(v=>v>=0?getCSS('--positive'):getCSS('--negative')), borderRadius:4}]}, options: baseChartOptions({legend:false}) };
+}
+function portfolioStatusChartConfig(){
+  const statuses=['available','reserved','sold','rented','off_market'];
+  const counts=statuses.map(s=>state.properties.filter(p=>p.status===s).length);
+  return { type:'doughnut', data:{labels:statuses.map(s=>cap(s.replace('_',' '))), datasets:[{data:counts, backgroundColor:[getCSS('--info'),getCSS('--accent'),getCSS('--positive'),getCSS('--negative'),getCSS('--text-tertiary')]}]}, options: baseChartOptions({legend:true, noScales:true}) };
+}
+
+/* =====================================================================
+   9. VIEW: PROPERTIES
+   ===================================================================== */
+function renderProperties(){
+  const el=document.getElementById('view-properties');
+  const cityOptions=['<option value="">All cities</option>'].concat(state.cities.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`)).join('');
+  el.innerHTML = `
+    <div class="section-head">
+      <h3>Property Inventory</h3>
+      <div class="filter-row">
+        <input type="text" id="flt-prop-search" placeholder="Search title or address…" style="min-width:170px;" />
+        <select id="flt-prop-city">${cityOptions}</select>
+        <select id="flt-prop-type"><option value="">All types</option>${['apartment','villa','house','office','retail','land','warehouse'].map(t=>`<option value="${t}">${cap(t)}</option>`).join('')}</select>
+        <select id="flt-prop-status"><option value="">All statuses</option>${['available','reserved','sold','rented','off_market'].map(t=>`<option value="${t}">${cap(t.replace('_',' '))}</option>`).join('')}</select>
+        <input type="number" id="flt-prop-min" placeholder="Min price" style="width:100px;" />
+        <input type="number" id="flt-prop-max" placeholder="Max price" style="width:100px;" />
+      </div>
+    </div>
+    <div style="font-size:11.5px;color:var(--text-tertiary);margin-bottom:12px;" id="properties-count"></div>
+    <div class="card-grid" id="properties-grid"></div>
+  `;
+  ['flt-prop-city','flt-prop-type','flt-prop-status'].forEach(id=>document.getElementById(id).addEventListener('change', drawPropertiesGrid));
+  ['flt-prop-search','flt-prop-min','flt-prop-max'].forEach(id=>document.getElementById(id).addEventListener('input', drawPropertiesGrid));
+  drawPropertiesGrid();
+}
+function drawPropertiesGrid(){
+  const city=document.getElementById('flt-prop-city')?.value;
+  const type=document.getElementById('flt-prop-type')?.value;
+  const status=document.getElementById('flt-prop-status')?.value;
+  const search=(document.getElementById('flt-prop-search')?.value||'').toLowerCase();
+  const min=document.getElementById('flt-prop-min')?.value;
+  const max=document.getElementById('flt-prop-max')?.value;
+  let rows=state.properties.slice();
+  if(city) rows=rows.filter(p=>p.city_id===city);
+  if(type) rows=rows.filter(p=>p.property_type===type);
+  if(status) rows=rows.filter(p=>p.status===status);
+  if(search) rows=rows.filter(p=>(p.title||'').toLowerCase().includes(search) || (p.address||'').toLowerCase().includes(search));
+  if(min) rows=rows.filter(p=>Number(p.price||0)>=Number(min));
+  if(max) rows=rows.filter(p=>Number(p.price||0)<=Number(max));
+  const countEl=document.getElementById('properties-count');
+  if(countEl) countEl.textContent = rows.length+' of '+state.properties.length+' properties shown';
+  const grid=document.getElementById('properties-grid');
+  if(!rows.length){ grid.innerHTML=`<div class="loading-row">No properties match these filters.</div>`; return; }
+  const statusBadge={available:'b-pos',reserved:'b-gold',sold:'b-muted',rented:'b-info',off_market:'b-neg'};
+  grid.innerHTML = rows.map(p=>{
+    const editable = isAdmin() || p.agent_id===myId();
+    return `<div class="prop-card">
+      <div class="prop-img" style="${p.image_url?`background-image:url('${escapeHtml(p.image_url)}')`:''}">
+        <span class="badge ${statusBadge[p.status]||'b-muted'}" style="margin:10px;">${cap(p.status.replace('_',' '))}</span>
+      </div>
+      <div class="prop-body">
+        <div class="prop-title">${escapeHtml(p.title)}</div>
+        <div class="prop-loc">${escapeHtml(p.address||'')}${p.address?' · ':''}${escapeHtml(cityName(p.city_id))}</div>
+        <div class="prop-price">${fmtMoney(p.price)}</div>
+        <div class="prop-meta">
+          <span>${cap(p.property_type)}</span>
+          ${p.size_sqm?`<span>${p.size_sqm} sqm</span>`:''}
+          ${p.bedrooms?`<span>${p.bedrooms} bd</span>`:''}
+          ${p.bathrooms?`<span>${p.bathrooms} ba</span>`:''}
+        </div>
+        <div class="prop-meta"><span>Agent: ${escapeHtml(agentName(p.agent_id))}</span></div>
+        <div class="prop-actions">
+          <button class="btn btn-ghost btn-sm" onclick='openEditModal("properties","${p.id}")' ${editable?'':'disabled'}>Edit</button>
+          <button class="btn btn-danger-ghost btn-sm" onclick='deleteEntity("properties","${p.id}")' ${editable?'':'disabled'}>Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* =====================================================================
+   10. VIEW: CLIENTS
+   ===================================================================== */
+function renderClients(){
+  const el=document.getElementById('view-clients');
+  const cityOpts=['<option value="">All cities</option>'].concat(state.cities.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`)).join('');
+  el.innerHTML = `
+    <div class="section-head"><h3>Clients</h3>
+      <div class="filter-row">
+        <select id="flt-cl-type"><option value="">All types</option>${['buyer','seller','investor','tenant'].map(t=>`<option value="${t}">${cap(t)}</option>`).join('')}</select>
+        <select id="flt-cl-status"><option value="">All statuses</option>${['lead','active','closed','inactive'].map(t=>`<option value="${t}">${cap(t)}</option>`).join('')}</select>
+        <select id="flt-cl-city">${cityOpts}</select>
+        <input type="text" id="flt-cl-search" placeholder="Search name or email…" />
+      </div>
+    </div>
+    <div id="clients-table"></div>
+  `;
+  ['flt-cl-type','flt-cl-status','flt-cl-city'].forEach(id=>document.getElementById(id).addEventListener('change', drawClientsTable));
+  document.getElementById('flt-cl-search').addEventListener('input', drawClientsTable);
+  drawClientsTable();
+}
+function drawClientsTable(){
+  const type=document.getElementById('flt-cl-type')?.value;
+  const status=document.getElementById('flt-cl-status')?.value;
+  const city=document.getElementById('flt-cl-city')?.value;
+  const search=(document.getElementById('flt-cl-search')?.value||'').toLowerCase();
+  let rows=state.clients.slice();
+  if(type) rows=rows.filter(c=>c.client_type===type);
+  if(status) rows=rows.filter(c=>c.status===status);
+  if(city) rows=rows.filter(c=>c.preferred_city_id===city);
+  if(search) rows=rows.filter(c=>(c.full_name||'').toLowerCase().includes(search)||(c.email||'').toLowerCase().includes(search));
+  const statusBadge={lead:'b-gold',active:'b-pos',closed:'b-info',inactive:'b-muted'};
+  const body=rows.map(c=>{
+    const editable=isAdmin()||c.assigned_agent_id===myId();
+    return `<tr>
+      <td><strong>${escapeHtml(c.full_name)}</strong><br/><span style="color:var(--text-tertiary);font-size:11.5px;">${escapeHtml(c.email||'')}</span></td>
+      <td>${cap(c.client_type)}</td>
+      <td>${escapeHtml(cityName(c.preferred_city_id))}</td>
+      <td class="num">${(c.budget_min||c.budget_max)? fmtMoney(c.budget_min)+' – '+fmtMoney(c.budget_max) : '—'}</td>
+      <td><span class="badge ${statusBadge[c.status]}">${cap(c.status)}</span></td>
+      <td>${escapeHtml(agentName(c.assigned_agent_id))}</td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick='openEditModal("clients","${c.id}")' ${editable?'':'disabled'}>Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" onclick='deleteEntity("clients","${c.id}")' ${isAdmin()?'':'disabled'}>Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('clients-table').innerHTML = tableShell(
+    [{label:'Client'},{label:'Type'},{label:'Preferred City'},{label:'Budget',num:true},{label:'Status'},{label:'Agent'},{label:''}], body
+  );
+}
+
+/* =====================================================================
+   11. VIEW: LEADS
+   ===================================================================== */
+function renderLeads(){
+  const el=document.getElementById('view-leads');
+  el.innerHTML = `
+    <div class="section-head"><h3>Lead Pipeline</h3>
+      <div class="filter-row">
+        <button class="btn btn-ghost btn-sm" id="leads-view-kanban">Board</button>
+        <button class="btn btn-ghost btn-sm" id="leads-view-table">Table</button>
+      </div>
+    </div>
+    <div id="leads-kanban"></div>
+    <div id="leads-table" class="hidden"></div>
+  `;
+  document.getElementById('leads-view-kanban').onclick=()=>{ document.getElementById('leads-kanban').classList.remove('hidden'); document.getElementById('leads-table').classList.add('hidden'); };
+  document.getElementById('leads-view-table').onclick=()=>{ document.getElementById('leads-table').classList.remove('hidden'); document.getElementById('leads-kanban').classList.add('hidden'); drawLeadsTable(); };
+  drawLeadsKanban();
+}
+function drawLeadsKanban(){
+  const stages=[['new','New'],['contacted','Contacted'],['qualified','Qualified'],['negotiation','Negotiation'],['won','Won'],['lost','Lost']];
+  const html=stages.map(([key,label])=>{
+    const items=state.leads.filter(l=>l.stage===key);
+    return `<div class="kanban-col">
+      <div class="kanban-col-head"><span>${label}</span><span>${items.length}</span></div>
+      ${items.map(l=>`<div class="kanban-card" onclick='openEditModal("leads","${l.id}")'>
+        <div class="kc-name">${escapeHtml(clientName(l.client_id))}</div>
+        <div class="kc-meta">${escapeHtml(propertyTitle(l.property_id))} · ${escapeHtml(agentName(l.agent_id))}</div>
+        <div class="kc-val">${fmtMoney(l.estimated_value)} · ${l.probability}%</div>
+      </div>`).join('') || `<div style="text-align:center;color:var(--text-tertiary);font-size:11.5px;padding:10px 0;">Empty</div>`}
+    </div>`;
+  }).join('');
+  document.getElementById('leads-kanban').innerHTML = `<div class="kanban">${html}</div>`;
+}
+function drawLeadsTable(){
+  const body=state.leads.map(l=>{
+    const editable=isAdmin()||l.agent_id===myId();
+    return `<tr>
+      <td>${escapeHtml(clientName(l.client_id))}</td>
+      <td>${escapeHtml(propertyTitle(l.property_id))}</td>
+      <td><span class="badge b-info">${cap(l.stage)}</span></td>
+      <td class="num">${fmtMoney(l.estimated_value)}</td>
+      <td class="num">${l.probability}%</td>
+      <td>${escapeHtml(agentName(l.agent_id))}</td>
+      <td>${fmtDate(l.expected_close_date)}</td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick='openEditModal("leads","${l.id}")' ${editable?'':'disabled'}>Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" onclick='deleteEntity("leads","${l.id}")' ${editable?'':'disabled'}>Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('leads-table').innerHTML = tableShell(
+    [{label:'Client'},{label:'Property'},{label:'Stage'},{label:'Est. Value',num:true},{label:'Prob.',num:true},{label:'Agent'},{label:'Expected Close'},{label:''}], body
+  );
+}
+
+/* =====================================================================
+   12. VIEW: DEALS
+   ===================================================================== */
+function renderDeals(){
+  const el=document.getElementById('view-deals');
+  const target=state.deals.filter(d=>d.status==='target');
+  const inprog=state.deals.filter(d=>d.status==='in_progress');
+  const won=state.deals.filter(d=>d.status==='closed_won');
+  const lost=state.deals.filter(d=>d.status==='closed_lost');
+  const agentOpts=['<option value="">All agents</option>'].concat(state.profiles.map(p=>`<option value="${p.id}">${escapeHtml(p.full_name)}</option>`)).join('');
+  el.innerHTML = `
+    <div class="kpi-grid">
+      ${kpiCard('Target Deals', target.length, fmtMoney(target.reduce((s,d)=>s+Number(d.deal_value||0),0))+' potential', 'flat')}
+      ${kpiCard('In Progress', inprog.length, fmtMoney(inprog.reduce((s,d)=>s+Number(d.deal_value||0),0)), 'flat')}
+      ${kpiCard('Closed Won', won.length, fmtMoney(won.reduce((s,d)=>s+Number(d.deal_value||0),0)), 'up')}
+      ${kpiCard('Closed Lost', lost.length, fmtMoney(lost.reduce((s,d)=>s+Number(d.deal_value||0),0)), 'down')}
+    </div>
+    <div class="section-head"><h3>All Deals</h3>
+      <div class="filter-row">
+        <select id="flt-deal-status"><option value="">All statuses</option>${['target','in_progress','closed_won','closed_lost'].map(s=>`<option value="${s}">${cap(s.replace('_',' '))}</option>`).join('')}</select>
+        <select id="flt-deal-agent">${agentOpts}</select>
+        <input type="date" id="flt-deal-from" title="Target date from" />
+        <input type="date" id="flt-deal-to" title="Target date to" />
+        <input type="text" id="flt-deal-search" placeholder="Search client or property…" />
+      </div>
+    </div>
+    <div id="deals-table"></div>
+  `;
+  ['flt-deal-status','flt-deal-agent','flt-deal-from','flt-deal-to'].forEach(id=>document.getElementById(id).addEventListener('change', drawDealsTable));
+  document.getElementById('flt-deal-search').addEventListener('input', drawDealsTable);
+  drawDealsTable();
+}
+function drawDealsTable(){
+  const status=document.getElementById('flt-deal-status')?.value;
+  const agent=document.getElementById('flt-deal-agent')?.value;
+  const from=document.getElementById('flt-deal-from')?.value;
+  const to=document.getElementById('flt-deal-to')?.value;
+  const search=(document.getElementById('flt-deal-search')?.value||'').toLowerCase();
+  let rows=state.deals.slice();
+  if(status) rows=rows.filter(d=>d.status===status);
+  if(agent) rows=rows.filter(d=>d.agent_id===agent);
+  if(from) rows=rows.filter(d=>d.target_date && d.target_date>=from);
+  if(to) rows=rows.filter(d=>d.target_date && d.target_date<=to);
+  if(search) rows=rows.filter(d=>clientName(d.client_id).toLowerCase().includes(search) || propertyTitle(d.property_id).toLowerCase().includes(search));
+  const statusBadge={target:'b-gold',in_progress:'b-info',closed_won:'b-pos',closed_lost:'b-neg'};
+  const body=rows.map(d=>{
+    const editable=isAdmin()||d.agent_id===myId();
+    return `<tr>
+      <td>${escapeHtml(clientName(d.client_id))}</td>
+      <td>${escapeHtml(propertyTitle(d.property_id))}</td>
+      <td>${cap(d.deal_type)}</td>
+      <td class="num">${fmtMoney(d.deal_value)}</td>
+      <td class="num">${fmtMoney(d.commission_amount)}</td>
+      <td><span class="badge ${statusBadge[d.status]}">${cap(d.status.replace('_',' '))}</span></td>
+      <td>${escapeHtml(agentName(d.agent_id))}</td>
+      <td>${fmtDate(d.target_date)}</td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick='openEditModal("deals","${d.id}")' ${editable?'':'disabled'}>Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" onclick='deleteEntity("deals","${d.id}")' ${editable?'':'disabled'}>Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('deals-table').innerHTML = tableShell(
+    [{label:'Client'},{label:'Property'},{label:'Type'},{label:'Value',num:true},{label:'Commission',num:true},{label:'Status'},{label:'Agent'},{label:'Target Date'},{label:''}], body
+  );
+}
+
+/* =====================================================================
+   13. VIEW: INVESTMENTS
+   ===================================================================== */
+function renderInvestments(){
+  const el=document.getElementById('view-investments');
+  const cityOpts=['<option value="">All cities</option>'].concat(state.cities.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`)).join('');
+  el.innerHTML = `
+    <div id="investments-summary" class="kpi-grid"></div>
+    <div class="section-head"><h3>Investments</h3>
+      <div class="filter-row">
+        <select id="flt-inv-city">${cityOpts}</select>
+        <select id="flt-inv-type"><option value="">All types</option>${['purchase','renovation','flip','rental_hold','development'].map(t=>`<option value="${t}">${cap(t.replace('_',' '))}</option>`).join('')}</select>
+        <select id="flt-inv-status"><option value="">All statuses</option><option value="active">Active</option><option value="exited">Exited</option></select>
+        <input type="text" id="flt-inv-search" placeholder="Search property…" />
+      </div>
+    </div>
+    <div id="investments-table"></div>
+  `;
+  ['flt-inv-city','flt-inv-type','flt-inv-status'].forEach(id=>document.getElementById(id).addEventListener('change', drawInvestmentsTable));
+  document.getElementById('flt-inv-search').addEventListener('input', drawInvestmentsTable);
+  drawInvestmentsTable();
+}
+function drawInvestmentsTable(){
+  const city=document.getElementById('flt-inv-city')?.value;
+  const type=document.getElementById('flt-inv-type')?.value;
+  const status=document.getElementById('flt-inv-status')?.value;
+  const search=(document.getElementById('flt-inv-search')?.value||'').toLowerCase();
+  let rows=state.investments.slice();
+  if(type) rows=rows.filter(i=>i.investment_type===type);
+  if(status) rows=rows.filter(i=>i.status===status);
+  if(city) rows=rows.filter(i=>{ const p=findById(state.properties,i.property_id); return p && p.city_id===city; });
+  if(search) rows=rows.filter(i=>propertyTitle(i.property_id).toLowerCase().includes(search));
+
+  const withROI = rows.map(i=>({inv:i, r:computeROI(i)}));
+  const totalInvested = rows.reduce((s,i)=>s+Number(i.amount_invested||0),0);
+  const totalCurrent = withROI.reduce((s,x)=>s+(x.r? x.r.baseValue : Number(x.inv.amount_invested||0)),0);
+  const validROI = withROI.map(x=>x.r).filter(Boolean);
+  const avgROI = validROI.length ? validROI.reduce((s,r)=>s+r.roiPct,0)/validROI.length : 0;
+
+  document.getElementById('investments-summary').innerHTML = `
+    ${kpiCard('Filtered Investments', rows.length, 'matching current filters', 'flat')}
+    ${kpiCard('Total Invested', fmtMoney(totalInvested), 'capital deployed', 'flat')}
+    ${kpiCard('Current Value', fmtMoney(totalCurrent), 'estimated present value', 'flat')}
+    ${kpiCard('Average ROI', fmtPct(avgROI), 'across filtered set', avgROI>=0?'up':'down')}
+  `;
+
+  const body=withROI.map(({inv,r})=>{
+    const prop=findById(state.properties, inv.property_id);
+    const editable = isAdmin() || (prop && prop.agent_id===myId());
+    return `<tr>
+      <td>${escapeHtml(propertyTitle(inv.property_id))}</td>
+      <td>${escapeHtml(cityName(prop?prop.city_id:null))}</td>
+      <td>${cap(inv.investment_type.replace('_',' '))}</td>
+      <td class="num">${fmtMoney(inv.amount_invested)}</td>
+      <td class="num">${inv.current_value!=null?fmtMoney(inv.current_value):'—'}</td>
+      <td class="num">${r? `<span class="badge ${r.roiPct>=0?'b-pos':'b-neg'}">${fmtPct(r.roiPct)}</span>` : '—'}</td>
+      <td><span class="badge ${inv.status==='active'?'b-info':'b-muted'}">${cap(inv.status)}</span></td>
+      <td>${fmtDate(inv.investment_date)}</td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick='openEditModal("investments","${inv.id}")' ${editable?'':'disabled'}>Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" onclick='deleteEntity("investments","${inv.id}")' ${isAdmin()?'':'disabled'}>Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('investments-table').innerHTML = tableShell(
+    [{label:'Property'},{label:'City'},{label:'Type'},{label:'Invested',num:true},{label:'Current Value',num:true},{label:'ROI',num:true},{label:'Status'},{label:'Date'},{label:''}], body
+  );
+}
+
+/* =====================================================================
+   14. VIEW: FINANCIAL
+   ===================================================================== */
+function renderFinancial(){
+  const el=document.getElementById('view-financial');
+  const cityOpts=['<option value="">All cities</option>'].concat(state.cities.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`)).join('');
+  el.innerHTML = `
+    <div id="financial-summary" class="kpi-grid"></div>
+    <div class="section-head"><h3>Cash Flow</h3>
+      <div class="filter-row">
+        <select id="flt-fin-type"><option value="">All types</option>${['income','expense','commission','maintenance','tax','other'].map(t=>`<option value="${t}">${cap(t)}</option>`).join('')}</select>
+        <select id="flt-fin-city">${cityOpts}</select>
+        <input type="date" id="flt-fin-from" title="From date" />
+        <input type="date" id="flt-fin-to" title="To date" />
+      </div>
+    </div>
+    <div class="panel-grid">
+      <div class="panel"><div class="panel-title">By Category <span class="muted">filtered</span></div><div class="chart-wrap"><canvas id="chart-fin-category"></canvas></div></div>
+      <div class="panel"><div class="panel-title">Monthly Trend <span class="muted">Last 6 months</span></div><div class="chart-wrap"><canvas id="chart-fin-trend"></canvas></div></div>
+    </div>
+    <div class="section-head"><h3>Transactions</h3></div>
+    <div id="financial-table"></div>
+  `;
+  ['flt-fin-type','flt-fin-city','flt-fin-from','flt-fin-to'].forEach(id=>document.getElementById(id).addEventListener('change', updateFinancialView));
+  updateFinancialView();
+}
+function updateFinancialView(){
+  const type=document.getElementById('flt-fin-type')?.value;
+  const city=document.getElementById('flt-fin-city')?.value;
+  const from=document.getElementById('flt-fin-from')?.value;
+  const to=document.getElementById('flt-fin-to')?.value;
+  let rows=state.financial.slice();
+  if(type) rows=rows.filter(t=>t.transaction_type===type);
+  if(city) rows=rows.filter(t=>t.city_id===city);
+  if(from) rows=rows.filter(t=>t.transaction_date>=from);
+  if(to) rows=rows.filter(t=>t.transaction_date<=to);
+
+  const income=rows.filter(t=>t.transaction_type==='income').reduce((s,t)=>s+Number(t.amount||0),0);
+  const expense=rows.filter(t=>['expense','maintenance','tax','commission'].includes(t.transaction_type)).reduce((s,t)=>s+Number(t.amount||0),0);
+  const net=income-expense;
+  const margin=income>0 ? (net/income*100) : 0;
+
+  document.getElementById('financial-summary').innerHTML = `
+    ${kpiCard('Total Income', fmtMoney(income), rows.filter(t=>t.transaction_type==='income').length+' transactions', 'up')}
+    ${kpiCard('Total Outflow', fmtMoney(expense), 'Expenses, tax & commission', 'down')}
+    ${kpiCard('Net Profit', fmtMoney(net), net>=0?'Profitable':'Loss', net>=0?'up':'down')}
+    ${kpiCard('Profit Margin', fmtPct(margin), 'of filtered income', margin>=0?'up':'down')}
+  `;
+
+  const typeBadge={income:'b-pos',expense:'b-neg',commission:'b-gold',maintenance:'b-info',tax:'b-muted',other:'b-muted'};
+  const body=rows.map(t=>`<tr>
+      <td>${fmtDate(t.transaction_date)}</td>
+      <td><span class="badge ${typeBadge[t.transaction_type]}">${cap(t.transaction_type)}</span></td>
+      <td>${escapeHtml(t.category||'—')}</td>
+      <td class="num">${fmtMoney(t.amount)}</td>
+      <td>${escapeHtml(cityName(t.city_id))}</td>
+      <td>${escapeHtml(propertyTitle(t.property_id))}</td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick='openEditModal("financial","${t.id}")' ${isAdmin()?'':'disabled'}>Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" onclick='deleteEntity("financial","${t.id}")' ${isAdmin()?'':'disabled'}>Delete</button>
+      </td>
+    </tr>`).join('');
+  document.getElementById('financial-table').innerHTML = tableShell(
+    [{label:'Date'},{label:'Type'},{label:'Category'},{label:'Amount',num:true},{label:'City'},{label:'Property'},{label:''}], body
+  );
+  makeChart('finCategory','chart-fin-category', finCategoryChartConfig(rows));
+  makeChart('finTrend','chart-fin-trend', finTrendChartConfig(type, city));
+}
+function finCategoryChartConfig(rows){
+  const groups=sumBy(rows.filter(t=>t.transaction_type!=='income'), t=>t.category||cap(t.transaction_type), t=>Number(t.amount||0));
+  const labels=Object.keys(groups); const data=Object.values(groups);
+  const palette=[getCSS('--negative'),getCSS('--accent'),getCSS('--info'),getCSS('--positive'),getCSS('--text-tertiary'),'#8A7236'];
+  return { type:'pie', data:{labels, datasets:[{data, backgroundColor:labels.map((_,i)=>palette[i%palette.length])}]}, options: baseChartOptions({legend:true, noScales:true}) };
+}
+function finTrendChartConfig(type, city){
+  const months=lastNMonths(6);
+  const matches = t => (!type || t.transaction_type===type) && (!city || t.city_id===city);
+  const incomeData=months.map(m=>state.financial.filter(t=>t.transaction_type==='income' && matches(t) && monthKey(t.transaction_date)===m.key).reduce((s,t)=>s+Number(t.amount||0),0));
+  const expenseData=months.map(m=>state.financial.filter(t=>['expense','maintenance','tax','commission'].includes(t.transaction_type) && matches(t) && monthKey(t.transaction_date)===m.key).reduce((s,t)=>s+Number(t.amount||0),0));
+  return { type:'line', data:{labels:months.map(m=>m.label), datasets:[
+    {label:'Income', data:incomeData, borderColor:getCSS('--positive'), backgroundColor:'transparent', tension:0.35},
+    {label:'Expense', data:expenseData, borderColor:getCSS('--negative'), backgroundColor:'transparent', tension:0.35},
+  ]}, options: baseChartOptions({legend:true}) };
+}
+
+/* =====================================================================
+   15. VIEW: CITIES
+   ===================================================================== */
+function renderCities(){
+  const el=document.getElementById('view-cities');
+  el.innerHTML = `
+    <div class="panel" style="margin-bottom:24px;"><div class="panel-title">Average Price per sqm by City</div><div class="chart-wrap tall"><canvas id="chart-cities-compare"></canvas></div></div>
+    <div class="section-head"><h3>Cities</h3></div>
+    <div id="cities-table"></div>
+  `;
+  const body=state.cities.map(c=>{
+    const props=state.properties.filter(p=>p.city_id===c.id);
+    const invs=investmentsForCity(c.id).map(computeROI).filter(Boolean);
+    const avgROI=invs.length ? invs.reduce((s,r)=>s+r.roiPct,0)/invs.length : null;
+    return `<tr>
+      <td><strong>${escapeHtml(c.name)}</strong><br/><span style="color:var(--text-tertiary);font-size:11.5px;">${escapeHtml(c.region||'')}${c.region&&c.country?', ':''}${escapeHtml(c.country||'')}</span></td>
+      <td>${trendBadge(c.market_trend)}</td>
+      <td class="num">${fmtPct(c.growth_rate)}</td>
+      <td class="num">${fmtMoney(c.avg_price_per_sqm)}</td>
+      <td class="num">${props.length}</td>
+      <td class="num">${avgROI!=null ? fmtPct(avgROI) : '—'}</td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick='openEditModal("cities","${c.id}")' ${isAdmin()?'':'disabled'}>Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" onclick='deleteEntity("cities","${c.id}")' ${isAdmin()?'':'disabled'}>Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('cities-table').innerHTML = tableShell(
+    [{label:'City'},{label:'Trend'},{label:'YoY Growth',num:true},{label:'Avg/sqm',num:true},{label:'Properties',num:true},{label:'Avg ROI',num:true},{label:''}], body
+  );
+  makeChart('citiesCompare','chart-cities-compare', citiesCompareChartConfig());
+}
+function citiesCompareChartConfig(){
+  return { type:'bar', data:{ labels:state.cities.map(c=>c.name), datasets:[
+    {label:'Avg price/sqm', data:state.cities.map(c=>Number(c.avg_price_per_sqm||0)), backgroundColor:getCSS('--accent'), borderRadius:4},
+  ]}, options: baseChartOptions({legend:true}) };
+}
+
+/* =====================================================================
+   16. VIEW: ROI ANALYSIS
+   ===================================================================== */
+function renderROI(){
+  const el=document.getElementById('view-roi');
+  const cityOpts=['<option value="">All cities</option>'].concat(state.cities.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`)).join('');
+  el.innerHTML = `
+    <div class="section-head"><h3>Return on Investment</h3>
+      <div class="filter-row">
+        <select id="flt-roi-city">${cityOpts}</select>
+        <select id="flt-roi-type"><option value="">All types</option>${['purchase','renovation','flip','rental_hold','development'].map(t=>`<option value="${t}">${cap(t.replace('_',' '))}</option>`).join('')}</select>
+        <select id="flt-roi-status"><option value="">All statuses</option><option value="active">Active</option><option value="exited">Exited</option></select>
+      </div>
+    </div>
+    <div class="panel-grid">
+      <div class="panel"><div class="panel-title">Average ROI by Property Type</div><div class="chart-wrap"><canvas id="chart-roi-type"></canvas></div></div>
+      <div class="panel"><div class="panel-title">Capital Invested vs ROI</div><div class="chart-wrap"><canvas id="chart-roi-scatter"></canvas></div></div>
+    </div>
+    <div class="section-head"><h3>Ranked Investments</h3></div>
+    <div id="roi-table"></div>
+  `;
+  ['flt-roi-city','flt-roi-type','flt-roi-status'].forEach(id=>document.getElementById(id).addEventListener('change', drawROI));
+  drawROI();
+}
+function drawROI(){
+  const city=document.getElementById('flt-roi-city')?.value;
+  const type=document.getElementById('flt-roi-type')?.value;
+  const status=document.getElementById('flt-roi-status')?.value;
+  let rows=state.investments.slice();
+  if(type) rows=rows.filter(i=>i.investment_type===type);
+  if(status) rows=rows.filter(i=>i.status===status);
+  if(city) rows=rows.filter(i=>{ const p=findById(state.properties,i.property_id); return p && p.city_id===city; });
+
+  const withROI = rows.map(i=>({inv:i, r:computeROI(i)})).filter(x=>x.r).sort((a,b)=>b.r.roiPct-a.r.roiPct);
+
+  const body=withROI.map(({inv,r})=>{
+    const prop=findById(state.properties, inv.property_id);
+    const editable = isAdmin() || (prop && prop.agent_id===myId());
+    return `<tr>
+      <td>${escapeHtml(propertyTitle(inv.property_id))}</td>
+      <td>${escapeHtml(cityName(prop?prop.city_id:null))}</td>
+      <td>${cap(inv.investment_type.replace('_',' '))}</td>
+      <td class="num">${fmtMoney(inv.amount_invested)}</td>
+      <td class="num">${fmtMoney(r.baseValue)}</td>
+      <td class="num">${fmtMoney(r.netReturn)}</td>
+      <td class="num"><span class="badge ${r.roiPct>=0?'b-pos':'b-neg'}">${fmtPct(r.roiPct)}</span></td>
+      <td><span class="badge ${inv.status==='active'?'b-info':'b-muted'}">${cap(inv.status)}</span></td>
+      <td class="row-actions"><button class="btn btn-ghost btn-sm" onclick='openEditModal("investments","${inv.id}")' ${editable?'':'disabled'}>Edit</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('roi-table').innerHTML = tableShell(
+    [{label:'Property'},{label:'City'},{label:'Type'},{label:'Invested',num:true},{label:'Current Value',num:true},{label:'Net Return',num:true},{label:'ROI',num:true},{label:'Status'},{label:''}], body
+  );
+
+  makeChart('roiType','chart-roi-type', roiByTypeChartConfig(withROI));
+  makeChart('roiScatter','chart-roi-scatter', roiScatterChartConfig(withROI));
+}
+function roiByTypeChartConfig(withROI){
+  const types=['purchase','renovation','flip','rental_hold','development'];
+  const data=types.map(t=>{ const items=withROI.filter(x=>x.inv.investment_type===t); return items.length ? items.reduce((s,x)=>s+x.r.roiPct,0)/items.length : 0; });
+  return { type:'bar', data:{labels:types.map(t=>cap(t.replace('_',' '))), datasets:[{label:'Avg ROI %', data, backgroundColor:data.map(v=>v>=0?getCSS('--positive'):getCSS('--negative')), borderRadius:4}]}, options: baseChartOptions({legend:false}) };
+}
+function roiScatterChartConfig(withROI){
+  return { type:'scatter', data:{datasets:[{label:'Investments', data: withROI.map(x=>({x:Number(x.inv.amount_invested||0), y:Number(x.r.roiPct.toFixed(2))})), backgroundColor:getCSS('--accent')}]},
+    options:{ ...baseChartOptions({legend:false}), scales:{
+      x:{title:{display:true,text:'Amount Invested',color:getCSS('--text-tertiary')}, grid:{color:'rgba(255,255,255,0.05)'}},
+      y:{title:{display:true,text:'ROI %',color:getCSS('--text-tertiary')}, grid:{color:'rgba(255,255,255,0.05)'}}
+    }}
+  };
+}
+
+/* =====================================================================
+   17. VIEW: AGENTS
+   ===================================================================== */
+function renderAgents(){
+  const el=document.getElementById('view-agents');
+  el.innerHTML = `<div class="section-head"><h3>Team</h3></div><div id="agents-table"></div>`;
+  const body=state.profiles.map(p=>{
+    const myDeals=state.deals.filter(d=>d.agent_id===p.id);
+    const won=myDeals.filter(d=>d.status==='closed_won');
+    const revenue=won.reduce((s,d)=>s+Number(d.deal_value||0),0);
+    const commission=won.reduce((s,d)=>s+Number(d.commission_amount||0),0);
+    const target=Number(p.monthly_target||0);
+    const thisMonthWon=won.filter(d=>monthKey(d.closed_date||d.updated_at)===monthKey(new Date().toISOString()));
+    const thisMonthVal=thisMonthWon.reduce((s,d)=>s+Number(d.deal_value||0),0);
+    const progress=target>0 ? Math.min(100,(thisMonthVal/target)*100) : 0;
+    const canEdit = isAdmin() || p.id===myId();
+    return `<tr>
+      <td><strong>${escapeHtml(p.full_name)}</strong><br/><span style="color:var(--text-tertiary);font-size:11.5px;">${escapeHtml(p.email)}</span></td>
+      <td><span class="badge ${p.role==='admin'?'b-gold':'b-info'}">${cap(p.role)}</span></td>
+      <td class="num">${won.length}</td>
+      <td class="num">${fmtMoney(revenue)}</td>
+      <td class="num">${fmtMoney(commission)}</td>
+      <td>
+        <div style="width:90px;height:6px;background:var(--surface-raised);border-radius:4px;overflow:hidden;"><div style="width:${progress}%;height:100%;background:var(--accent);"></div></div>
+        <span style="font-size:10.5px;color:var(--text-tertiary);">${progress.toFixed(0)}% of ${fmtMoney(target)}</span>
+      </td>
+      <td><span class="badge ${p.status==='active'?'b-pos':'b-muted'}">${cap(p.status)}</span></td>
+      <td class="row-actions"><button class="btn btn-ghost btn-sm" onclick='openEditModal("profilesEdit","${p.id}")' ${canEdit?'':'disabled'}>Edit</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('agents-table').innerHTML = tableShell(
+    [{label:'Agent'},{label:'Role'},{label:'Deals Won',num:true},{label:'Revenue',num:true},{label:'Commission',num:true},{label:'Target Progress'},{label:'Status'},{label:''}], body
+  );
+}
+
+/* =====================================================================
+   18. VIEW: REPORTS + PDF GENERATION
+   ===================================================================== */
+function renderReports(){
+  const el=document.getElementById('view-reports');
+  el.innerHTML = `
+    <div class="report-grid">
+      ${reportCard('summary','Executive Summary','Portfolio KPIs, pipeline health, and top performing assets in one branded PDF.')}
+      ${reportCard('city','City Market Report','Market trends, average pricing, and ROI breakdown by city.')}
+      ${reportCard('roi','Investment ROI Report','Every tracked investment ranked by return, with portfolio totals.')}
+      ${reportCard('agent','Agent Performance Report','Deals closed, revenue generated, and target progress per agent.')}
+    </div>
+  `;
+}
+function reportCard(key,title,desc){
+  return `<div class="report-card">
+    <div class="ricon">${icon('reports')}</div>
+    <h4>${title}</h4>
+    <p>${desc}</p>
+    <button class="btn btn-primary btn-block" onclick="generateReport('${key}')">Download PDF</button>
+  </div>`;
+}
+function generateReport(key){
+  if(key==='summary') return reportSummary();
+  if(key==='city') return reportCity();
+  if(key==='roi') return reportROIDoc();
+  if(key==='agent') return reportAgent();
+}
+
+function pdfDoc(){ const { jsPDF } = window.jspdf; return new jsPDF({unit:'pt', format:'a4'}); }
+
+function pdfHeader(doc, title, subtitle){
+  doc.setFillColor(14,20,27); doc.rect(0,0,595,86,'F');
+  doc.setTextColor(200,162,75); doc.setFont('times','bold'); doc.setFontSize(18);
+  doc.text('PARCEL', 40, 38);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(140,150,165);
+  doc.text('PROPERTY INTELLIGENCE', 40, 50);
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(13);
+  doc.text(title, 40, 70);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(180,188,198);
+  doc.text(subtitle, 40, 80);
+  doc.setTextColor(150,150,150); doc.setFontSize(8);
+  doc.text('Generated '+new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}), 555, 38, {align:'right'});
+}
+function pdfFooter(doc){
+  const pages=doc.internal.getNumberOfPages();
+  for(let i=1;i<=pages;i++){
+    doc.setPage(i);
+    doc.setDrawColor(220,220,220); doc.setLineWidth(0.5); doc.line(40,810,555,810);
+    doc.setFontSize(8); doc.setTextColor(140,140,140);
+    doc.text('Parcel Property Intelligence', 40, 822);
+    doc.text('Page '+i+' of '+pages, 555, 822, {align:'right'});
+  }
+}
+function pdfKPIRow(doc, y, kpis){
+  const startX=40, w=(555-40)/kpis.length;
+  kpis.forEach((k,i)=>{
+    const x=startX+i*w;
+    doc.setDrawColor(225,225,225); doc.setLineWidth(0.6); doc.line(x,y,x,y+34);
+    doc.setFontSize(8); doc.setTextColor(120,120,120); doc.text(String(k.label).toUpperCase(), x+8, y+11);
+    doc.setFontSize(13); doc.setTextColor(30,30,30); doc.setFont('helvetica','bold'); doc.text(String(k.value), x+8, y+27);
+    doc.setFont('helvetica','normal');
+  });
+  return y+46;
+}
+function pdfBarChart(doc, x, y, w, h, data, opts={}){
+  const max=Math.max(...data.map(d=>Math.abs(d.value)),1);
+  const barH=Math.min(20,(h-10)/Math.max(data.length,1)-6);
+  let cy=y;
+  data.forEach(d=>{
+    const barW=Math.max(2,(Math.abs(d.value)/max)*(w-130));
+    doc.setFontSize(8); doc.setTextColor(60,60,60); doc.text(String(d.label).slice(0,22), x, cy+barH/2+3);
+    const col = d.value>=0 ? (opts.posColor||[79,174,130]) : (opts.negColor||[226,101,75]);
+    doc.setFillColor(col[0],col[1],col[2]); doc.rect(x+118, cy, barW, Math.max(barH,4), 'F');
+    doc.setFontSize(7.5); doc.setTextColor(90,90,90); doc.text(String(opts.fmt? opts.fmt(d.value) : d.value), x+118+barW+4, cy+barH/2+3);
+    cy += barH+6;
+  });
+  return cy;
+}
+
+function reportSummary(){
+  const doc=pdfDoc();
+  pdfHeader(doc, 'Executive Summary', 'Portfolio performance overview');
+  const activeDeals=state.deals.filter(d=>['target','in_progress'].includes(d.status));
+  const closedWon=state.deals.filter(d=>d.status==='closed_won');
+  const income=state.financial.filter(t=>t.transaction_type==='income').reduce((s,t)=>s+Number(t.amount||0),0);
+  const expense=state.financial.filter(t=>['expense','maintenance','tax','commission'].includes(t.transaction_type)).reduce((s,t)=>s+Number(t.amount||0),0);
+  let y=pdfKPIRow(doc, 100, [
+    {label:'Active Pipeline', value:fmtMoney(activeDeals.reduce((s,d)=>s+Number(d.deal_value||0),0))},
+    {label:'Closed Revenue', value:fmtMoney(closedWon.reduce((s,d)=>s+Number(d.deal_value||0),0))},
+    {label:'Net Profit', value:fmtMoney(income-expense)},
+    {label:'Total Clients', value:state.clients.length},
+  ]);
+  y+=16;
+  doc.setFontSize(11); doc.setTextColor(30,30,30); doc.setFont('helvetica','bold');
+  doc.text('Top Properties by Value', 40, y); y+=10;
+  const topProps=state.properties.slice().sort((a,b)=>Number(b.price||0)-Number(a.price||0)).slice(0,8);
+  doc.autoTable({
+    startY:y, margin:{left:40,right:40},
+    head:[['Property','City','Type','Status','Price']],
+    body: topProps.map(p=>[p.title, cityName(p.city_id), cap(p.property_type), cap(p.status.replace('_',' ')), fmtMoney(p.price)]),
+    styles:{fontSize:8.5, textColor:[40,40,40]},
+    headStyles:{fillColor:[22,29,39], textColor:[255,255,255]},
+    alternateRowStyles:{fillColor:[245,245,245]},
+  });
+  y=doc.lastAutoTable.finalY+24;
+  doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(30,30,30);
+  doc.text('Top Cities by Growth', 40, y); y+=10;
+  pdfBarChart(doc, 40, y, 515, 150, state.cities.slice().sort((a,b)=>Number(b.growth_rate)-Number(a.growth_rate)).slice(0,6).map(c=>({label:c.name, value:Number(c.growth_rate||0)})), {fmt:v=>fmtPct(v)});
+  pdfFooter(doc);
+  doc.save('Parcel-Executive-Summary.pdf');
+}
+function reportCity(){
+  const doc=pdfDoc();
+  pdfHeader(doc,'City Market Report','Pricing trends and ROI by location');
+  doc.autoTable({
+    startY:100, margin:{left:40,right:40},
+    head:[['City','Trend','YoY Growth','Avg Price/sqm','Properties','Avg ROI']],
+    body: state.cities.map(c=>{
+      const invs=investmentsForCity(c.id).map(computeROI).filter(Boolean);
+      const avgROI=invs.length ? invs.reduce((s,r)=>s+r.roiPct,0)/invs.length : null;
+      return [c.name, cap(c.market_trend), fmtPct(c.growth_rate), fmtMoney(c.avg_price_per_sqm), state.properties.filter(p=>p.city_id===c.id).length, avgROI!=null?fmtPct(avgROI):'—'];
+    }),
+    styles:{fontSize:8.5}, headStyles:{fillColor:[22,29,39], textColor:[255,255,255]}, alternateRowStyles:{fillColor:[245,245,245]},
+  });
+  let y=doc.lastAutoTable.finalY+24;
+  doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(30,30,30);
+  doc.text('Average Price per sqm', 40, y); y+=10;
+  pdfBarChart(doc, 40, y, 515, 170, state.cities.map(c=>({label:c.name, value:Number(c.avg_price_per_sqm||0)})), {fmt:v=>fmtMoney(v)});
+  pdfFooter(doc);
+  doc.save('Parcel-City-Market-Report.pdf');
+}
+function reportROIDoc(){
+  const doc=pdfDoc();
+  pdfHeader(doc,'Investment ROI Report','Ranked by return on investment');
+  const withROI=state.investments.map(i=>({inv:i,r:computeROI(i)})).filter(x=>x.r).sort((a,b)=>b.r.roiPct-a.r.roiPct);
+  doc.autoTable({
+    startY:100, margin:{left:40,right:40},
+    head:[['Property','Type','Invested','Current Value','Net Return','ROI %']],
+    body: withROI.map(({inv,r})=>[propertyTitle(inv.property_id), cap(inv.investment_type.replace('_',' ')), fmtMoney(inv.amount_invested), fmtMoney(r.baseValue), fmtMoney(r.netReturn), fmtPct(r.roiPct)]),
+    styles:{fontSize:8.5}, headStyles:{fillColor:[22,29,39], textColor:[255,255,255]}, alternateRowStyles:{fillColor:[245,245,245]},
+  });
+  let y=doc.lastAutoTable.finalY+24;
+  const totalInvested=withROI.reduce((s,x)=>s+Number(x.inv.amount_invested||0),0);
+  const totalReturn=withROI.reduce((s,x)=>s+x.r.netReturn,0);
+  pdfKPIRow(doc, y, [
+    {label:'Total Invested', value:fmtMoney(totalInvested)},
+    {label:'Total Net Return', value:fmtMoney(totalReturn)},
+    {label:'Portfolio ROI', value: totalInvested>0 ? fmtPct((totalReturn/totalInvested)*100) : '—'},
+    {label:'Investments', value: withROI.length},
+  ]);
+  pdfFooter(doc);
+  doc.save('Parcel-Investment-ROI-Report.pdf');
+}
+function reportAgent(){
+  const doc=pdfDoc();
+  pdfHeader(doc,'Agent Performance Report','Deals closed and targets');
+  doc.autoTable({
+    startY:100, margin:{left:40,right:40},
+    head:[['Agent','Role','Deals Won','Revenue','Commission','Monthly Target']],
+    body: state.profiles.map(p=>{
+      const won=state.deals.filter(d=>d.agent_id===p.id && d.status==='closed_won');
+      return [p.full_name, cap(p.role), won.length, fmtMoney(won.reduce((s,d)=>s+Number(d.deal_value||0),0)), fmtMoney(won.reduce((s,d)=>s+Number(d.commission_amount||0),0)), fmtMoney(p.monthly_target)];
+    }),
+    styles:{fontSize:8.5}, headStyles:{fillColor:[22,29,39], textColor:[255,255,255]}, alternateRowStyles:{fillColor:[245,245,245]},
+  });
+  pdfFooter(doc);
+  doc.save('Parcel-Agent-Performance-Report.pdf');
+}
+
+/* =====================================================================
+   19. BOOT
+   ===================================================================== */
+document.addEventListener('DOMContentLoaded', init);
+
+/* =====================================================================================
+   END OF JAVASCRIPT SECTION
+   ===================================================================================== */
+</script>
+</body>
+</html>
